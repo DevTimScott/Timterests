@@ -12,6 +12,9 @@ type Card struct {
 
 templ (c Card) LargeCard() {
 	<a class="card-container" href={ templ.SafeURL(c.Get) } hx-boost="true" aria-label={ c.Title }>
+		if c.ImagePath == "" {
+			<div class="card-image card-image-empty" aria-hidden="true"></div>
+		}
 		@c.renderImage()
 		<div class="card-content">
 			@c.renderDate()
