@@ -1,7 +1,6 @@
 package web
 
 import (
-	"context"
 	"net/http"
 	"slices"
 
@@ -17,30 +16,34 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	visible := sections.FromContext(r.Context())
 
 	var (
-		latestArticle   *model.Article
-		featuredProject *model.Project
-		err             error
+		articles []model.Article
+		projects []model.Project
+		err      error
 	)
 
 	if visible.IsPublic("articles") {
-		latestArticle, err = service.GetLatestArticle(r.Context(), s)
+		articles, err = service.ListArticles(r.Context(), s, "all")
 		if err != nil {
-			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "getLatestArticle")
+			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "listArticles")
 
 			return
 		}
+
+		articles = articles[:min(len(articles), homeArticleCount)]
 	}
 
 	if visible.IsPublic("projects") {
-		featuredProject, err = service.GetFeaturedProject(r.Context(), s, "Timterests")
+		projects, err = service.ListProjects(r.Context(), s, "all")
 		if err != nil {
-			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "getFeaturedProject")
+			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "listProjects")
 
 			return
 		}
+
+		projects = featuredFirst(projects, "Timterests")[:min(len(projects), homeProjectCount)]
 	}
 
-	component := HomeForm(latestArticle, featuredProject)
+	component := HomeForm(articles, projects)
 
 	err = renderHTML(w, r, http.StatusOK, component)
 	if err != nil {
@@ -48,7 +51,17 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	}
 }
 
-// anyPublic reports whether any of the named sections is public.
-func anyPublic(ctx context.Context, names ...string) bool {
-	return slices.ContainsFunc(names, sections.FromContext(ctx).IsPublic)
+const (
+	homeArticleCount = 5
+	homeProjectCount = 3
+)
+
+// featuredFirst moves the project with the given title to the front, keeping the rest in order.
+func featuredFirst(projects []model.Project, title string) []model.Project {
+	i := slices.IndexFunc(projects, func(p model.Project) bool { return p.Title == title })
+	if i <= 0 {
+		return projects
+	}
+
+	return slices.Concat([]model.Project{projects[i]}, projects[:i], projects[i+1:])
 }

@@ -5,43 +5,31 @@ import (
 	"timterests/internal/sections"
 )
 
-templ HomeForm(latestArticle *model.Article, featuredProject *model.Project) {
+templ HomeForm(articles []model.Article, projects []model.Project) {
 	@Base("home") {
-		@HomeContent(latestArticle, featuredProject)
+		@HomeContent(articles, projects)
 	}
 }
 
-templ HomeContent(latestArticle *model.Article, featuredProject *model.Project) {
+templ HomeContent(articles []model.Article, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
-		if sections.FromContext(ctx).IsPublic("articles") {
-			@LatestArticle(latestArticle)
-		}
+		<div class="home-columns">
+			if sections.FromContext(ctx).IsPublic("articles") {
+				@RecentArticles(articles)
+			}
+			@CurrentFocus()
+		</div>
 		if sections.FromContext(ctx).IsPublic("projects") {
-			@FeaturedProject(featuredProject)
+			@FeaturedProjects(projects)
 		}
-		@CurrentFocus()
 	</div>
 }
 
 templ Introduction() {
 	<section class="home-hero">
-		<p class="home-eyebrow">{ Site().Subtitle }</p>
 		<h1 class="home-title">A developer's notebook of languages, tools and things worth remembering.</h1>
 		<p class="home-lead">My personal repository of knowledge, discoveries, and interests from 8+ years of coding.</p>
-		if anyPublic(ctx, "articles", "reading-list", "about") {
-			<div class="home-actions">
-				if sections.FromContext(ctx).IsPublic("articles") {
-					<a href="/articles" class="button">Read the articles</a>
-				}
-				if sections.FromContext(ctx).IsPublic("reading-list") {
-					<a href="/reading-list" class="button button-outline">Reading list</a>
-				}
-				if sections.FromContext(ctx).IsPublic("about") {
-					<a href="/about" class="button button-outline">About me</a>
-				}
-			</div>
-		}
 	</section>
 }
 
@@ -53,52 +41,45 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 	</div>
 }
 
-templ LatestArticle(latestArticle *model.Article) {
+templ RecentArticles(articles []model.Article) {
 	<section class="home-section" aria-labelledby="latest-heading">
-		@HomeSectionHeader("latest-heading", "Latest writing", "/articles", "All articles")
-		if latestArticle != nil {
-			<article class="home-row">
-				<time class="home-row-date" datetime={ latestArticle.Date }>{ latestArticle.Date }</time>
-				<div class="home-row-body">
-					<h3 class="home-row-title">
-						<a href={ templ.SafeURL("/articles/" + latestArticle.Slug()) }>{ latestArticle.Title }</a>
-					</h3>
-					<p class="home-row-text">{ latestArticle.Preview }</p>
-				</div>
-			</article>
+		@HomeSectionHeader("latest-heading", "Recent writing", "/articles", "All articles")
+		if len(articles) > 0 {
+			<ul class="home-list">
+				for _, article := range articles {
+					<li>
+						<a class="home-list-item" href={ templ.SafeURL("/articles/" + article.Slug()) }>
+							<span class="home-list-title">{ article.Title }</span>
+							<time class="home-list-date" datetime={ article.Date }>{ article.Date }</time>
+						</a>
+					</li>
+				}
+			</ul>
 		} else {
-			<p class="home-row-text">Article not available.</p>
+			<p class="home-row-text">No articles yet.</p>
 		}
 	</section>
 }
 
-templ FeaturedProject(featuredProject *model.Project) {
+templ FeaturedProjects(projects []model.Project) {
 	<section class="home-section" aria-labelledby="project-heading">
-		@HomeSectionHeader("project-heading", "Featured project", "/projects", "All projects")
-		if featuredProject != nil {
-			<article class="home-row">
-				<div class="home-row-body">
-					<h3 class="home-row-title">
-						<a href={ templ.SafeURL("/projects/" + featuredProject.Slug()) }>{ featuredProject.Title }</a>
-					</h3>
-					<p class="home-row-text">{ featuredProject.Preview }</p>
-					if len(featuredProject.Tags) > 0 {
-						<ul class="tag-list" aria-label="Tags">
-							for _, tag := range featuredProject.Tags {
-								<li class="card-tag">{ tag }</li>
-							}
-						</ul>
-					}
-				</div>
-			</article>
+		@HomeSectionHeader("project-heading", "Projects", "/projects", "All projects")
+		if len(projects) > 0 {
+			<ul class="card-grid">
+				for _, project := range projects {
+					<li>
+						@ProjectCard(project).LargeCard()
+					</li>
+				}
+			</ul>
 		} else {
-			<p class="home-row-text">Project not available.</p>
+			<p class="home-row-text">No projects yet.</p>
 		}
 	</section>
 }
 
 templ CurrentFocus() {
-	<section class="home-section" aria-labelledby="focus-heading">
+	<section class="home-section home-focus-panel" aria-labelledby="focus-heading">
 		<h2 id="focus-heading" class="home-section-title home-section-header">Current tech focus</h2>
 		<dl class="home-focus">
 			<div>
