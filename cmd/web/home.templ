@@ -14,12 +14,9 @@ templ HomeForm(articles []model.Article, projects []model.Project) {
 templ HomeContent(articles []model.Article, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
-		<div class="home-columns">
-			if sections.FromContext(ctx).IsPublic("articles") {
-				@RecentArticles(articles)
-			}
-			@CurrentFocus()
-		</div>
+		if sections.FromContext(ctx).IsPublic("articles") {
+			@RecentArticles(articles)
+		}
 		if sections.FromContext(ctx).IsPublic("projects") {
 			@FeaturedProjects(projects)
 		}
@@ -75,25 +72,5 @@ templ FeaturedProjects(projects []model.Project) {
 		} else {
 			<p class="home-row-text">No projects yet.</p>
 		}
-	</section>
-}
-
-templ CurrentFocus() {
-	<section class="home-section home-focus-panel" aria-labelledby="focus-heading">
-		<h2 id="focus-heading" class="home-section-title home-section-header">Current tech focus</h2>
-		<dl class="home-focus">
-			<div>
-				<dt>Popular</dt>
-				<dd>TypeScript, React, Python</dd>
-			</div>
-			<div>
-				<dt>Hyped</dt>
-				<dd>Go, HTMX</dd>
-			</div>
-			<div>
-				<dt>Tools</dt>
-				<dd>NeoVim, Docker, GitHub Actions</dd>
-			</div>
-		</dl>
 	</section>
 }

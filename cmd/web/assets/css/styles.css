@@ -857,25 +857,6 @@ a:hover {
   margin-top: 1rem;
 }
 
-/* Writing takes the wide column; the tech focus sits beside it as a panel */
-.home-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2.5rem;
-}
-
-.home-focus-panel {
-  padding: 1.25rem;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-
-.dark .home-focus-panel {
-  background-color: var(--bg-dark-accent);
-  border-color: var(--bg-dark-accent);
-}
-
 .home-list {
   margin: 0;
   padding: 0;
@@ -915,39 +896,6 @@ a:hover {
 .dark .home-list-date,
 .dark .home-row-text {
   color: var(--text-muted-dark);
-}
-
-.home-focus {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1rem;
-  margin: 0.75rem 0 0;
-}
-
-@media (min-width: 900px) {
-  .home-columns {
-    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
-    gap: 3rem;
-    align-items: start;
-  }
-
-  .home-focus-panel .home-focus {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.home-focus dt {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--green-dark);
-}
-
-.dark .home-focus dt {
-  color: var(--green-accent);
-}
-
-.home-focus dd {
-  margin: 0.25rem 0 0;
 }
 
 .copywrite-text {
