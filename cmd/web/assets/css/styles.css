@@ -765,7 +765,7 @@ a:hover {
   color: var(--text);
 }
 
-/* Article and project pages */
+/* Note and project pages */
 /* Body in a readable column, details in a sticky sidebar beside it */
 .detail {
   display: grid;

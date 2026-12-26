@@ -7,7 +7,7 @@ import (
 	"timterests/internal/storage"
 )
 
-func articleDescription(a model.Note) string {
+func noteDescription(a model.Note) string {
 	if a.Subtitle != "" {
 		return a.Subtitle
 	}
@@ -15,12 +15,12 @@ func articleDescription(a model.Note) string {
 	return a.Preview
 }
 
-func buildArticleJSONLD(a model.Note) string {
+func buildNoteJSONLD(a model.Note) string {
 	data := map[string]any{
 		"@context":      "https://schema.org",
 		"@type":         "Article",
 		"headline":      a.Title,
-		"description":   articleDescription(a),
+		"description":   noteDescription(a),
 		"datePublished": a.Date,
 		"author": map[string]any{
 			"@type": "Person",
@@ -36,72 +36,72 @@ func buildArticleJSONLD(a model.Note) string {
 	return string(b)
 }
 
-templ ArticlesListPage(articles []model.Note, tags []string, design string) {
-	@Base("articles") {
-		<div id="articles-container">
+templ NotesListPage(notes []model.Note, tags []string, design string) {
+	@Base("notes") {
+		<div id="notes-container">
 		    <div class="header-controls">
 				<h1 class="category-title">Notes</h1>
 				<div>
-					@components.FilterTags("/articles/list", tags)
-                    @components.FilterDesign("/articles/list", design)
+					@components.FilterTags("/notes/list", tags)
+                    @components.FilterDesign("/notes/list", design)
 				</div>
 			</div>
-			@ArticlesList(articles, design)
+			@NotesList(notes, design)
 		</div>
 	}
 }
 
-templ ArticlesList(articles []model.Note, design string) {
+templ NotesList(notes []model.Note, design string) {
     <ul id="page-list" class="page-list">
 		if design == "grid" {
-			for i := 0; i < len(articles); i += 4 {
+			for i := 0; i < len(notes); i += 4 {
 				<li class="grid-list-element">
-					for j := i; j < i+4 && j < len(articles); j++ {
-                        @ArticleCard(articles[j]).MiniCard()
+					for j := i; j < i+4 && j < len(notes); j++ {
+                        @NoteCard(notes[j]).MiniCard()
                     }
 				</li>
 			}
 		} else if design == "links" {
-            for _, article := range articles {
+            for _, note := range notes {
                 <li>
-                    @ArticleCard(article).LinkCard()
+                    @NoteCard(note).LinkCard()
                 </li>
             }
         } else {
-			for _, article := range articles {
+			for _, note := range notes {
 				<li>
-                    @ArticleCard(article).LargeCard()
+                    @NoteCard(note).LargeCard()
 				</li>
 			}
 		}
     </ul>
 }
 
-templ ArticlePage(article model.Note, dc model.DisplayContent) {
-	@Base("articles", MetaProps{
-		Description: articleDescription(article),
+templ NotePage(note model.Note, dc model.DisplayContent) {
+	@Base("notes", MetaProps{
+		Description: noteDescription(note),
 		PageType:    "article",
-		Title:       article.Title + " | " + Site().Name,
-		URL:         "/articles/" + article.Slug(),
-		JSONLD:      buildArticleJSONLD(article),
+		Title:       note.Title + " | " + Site().Name,
+		URL:         "/notes/" + note.Slug(),
+		JSONLD:      buildNoteJSONLD(note),
 	}) {
-		@ArticleDisplay(article, dc)
+		@NoteDisplay(note, dc)
 	}
 }
 
-templ ArticleDisplay(article model.Note, dc model.DisplayContent) {
-	<article id="article-container" class="detail">
+templ NoteDisplay(note model.Note, dc model.DisplayContent) {
+	<article id="note-container" class="detail">
 		<div class="detail-main">
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
 			</div>
 		</div>
-		<aside class="detail-aside" aria-label="Article details">
+		<aside class="detail-aside" aria-label="Note details">
 			<dl class="detail-facts">
-				if article.Date != "" {
+				if note.Date != "" {
 					<div>
 						<dt>Published</dt>
-						<dd><time datetime={ article.Date }>{ article.Date }</time></dd>
+						<dd><time datetime={ note.Date }>{ note.Date }</time></dd>
 					</div>
 				}
 				<div>
@@ -109,8 +109,8 @@ templ ArticleDisplay(article model.Note, dc model.DisplayContent) {
 					<dd class="reading-time">{ storage.ReadingTime(dc.Body) }</dd>
 				</div>
 			</dl>
-			@components.TagList(article.Tags)
-			<a href="/articles" class="detail-link">← All notes</a>
+			@components.TagList(note.Tags)
+			<a href="/notes" class="detail-link">← All notes</a>
 		</aside>
 	</article>
 }

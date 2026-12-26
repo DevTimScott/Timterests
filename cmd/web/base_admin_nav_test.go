@@ -47,7 +47,7 @@ func renderBase(t *testing.T, ctx context.Context, activePage string) *goquery.D
 
 // Public pages must not change for a signed-in admin, or the edge cache would serve one to the other.
 func TestBasePublicPageIgnoresAuth(t *testing.T) {
-	ctx := sections.WithSettings(context.Background(), sections.Settings{"articles": sections.Public})
+	ctx := sections.WithSettings(context.Background(), sections.Settings{"notes": sections.Public})
 	signedOut := renderBaseHTML(t, ctx, "home")
 	signedIn := renderBaseHTML(t, auth.WithAuthenticated(ctx, true), "home")
 
@@ -79,7 +79,7 @@ func TestBaseShowsAdminLinksOnAdminPages(t *testing.T) {
 }
 
 func TestBaseAlwaysLinksAdmin(t *testing.T) {
-	ctx := sections.WithSettings(context.Background(), sections.Settings{"articles": sections.Public})
+	ctx := sections.WithSettings(context.Background(), sections.Settings{"notes": sections.Public})
 	doc := renderBase(t, ctx, "home")
 
 	if doc.Find(`footer a[href="/admin"]`).Length() == 0 {

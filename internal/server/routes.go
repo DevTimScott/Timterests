@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"timterests/cmd/web"
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
+	"timterests/internal/model"
 	"timterests/internal/sections"
 )
 
@@ -69,16 +71,18 @@ func (s *Server) registerHomeRoutes(mux *http.ServeMux) {
 
 // registerSectionRoutes serves each section's pages behind its visibility setting.
 func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
-	mux.Handle("GET /articles", s.section("articles", func(w http.ResponseWriter, r *http.Request) {
-		web.ArticlesPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
+	mux.Handle("GET /notes", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
+		web.NotesPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))
-	mux.Handle("GET /articles/list", s.section("articles", func(w http.ResponseWriter, r *http.Request) {
-		web.ArticlesListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
+	mux.Handle("GET /notes/list", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
+		web.NotesListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))
-	mux.Handle("GET /articles/{slug}", s.section("articles", func(w http.ResponseWriter, r *http.Request) {
-		web.GetArticleHandler(w, r, *s.Storage, r.PathValue("slug"))
+	mux.Handle("GET /notes/{slug}", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
+		web.GetNoteHandler(w, r, *s.Storage, r.PathValue("slug"))
 	}))
-	mux.Handle("GET /rss.xml", s.section("articles", func(w http.ResponseWriter, r *http.Request) {
+	mux.Handle("GET /articles", http.RedirectHandler("/notes", http.StatusMovedPermanently))
+	mux.HandleFunc("GET /articles/{slug}", redirectToNote)
+	mux.Handle("GET /rss.xml", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.RSSHandler(w, r, *s.Storage)
 	}))
 
@@ -158,6 +162,11 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	}))
 }
 
+// redirectToNote permanently forwards a note's old /articles link to its /notes page.
+func redirectToNote(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, "/notes/"+url.PathEscape(r.PathValue("slug")), http.StatusMovedPermanently)
+}
+
 // writerPage reads the writer's document type, list position and key, then renders it.
 func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
@@ -169,7 +178,7 @@ func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
 
 	docType := r.FormValue("document-type")
 	if docType == "" {
-		docType = "articles"
+		docType = model.NotesFolder
 	}
 
 	var typeID int

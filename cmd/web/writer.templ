@@ -58,7 +58,7 @@ templ DocumentTypeComponent(doctype string) {
                 hx-get="/writer/form"
                 hx-target="#document-form"
                 hx-trigger="change">
-            <option value="articles" selected?={doctype == "articles"}>Article</option>
+            <option value={ model.NotesFolder } selected?={ doctype == model.NotesFolder }>Note</option>
             <option value="letters" selected?={doctype == "letters"}>Letter</option>
             <option value="projects" selected?={doctype == "projects"}>Project</option>
             <option value="reading-list" selected?={doctype == "reading-list"}>Book</option>
@@ -66,14 +66,14 @@ templ DocumentTypeComponent(doctype string) {
     </div>
 }
 
-templ ArticleFormContent(article *model.Note) {
+templ NoteFormContent(note *model.Note) {
     <div class="form-field">
         <label class="form-label" for="date">Date:</label>
-        <input class="form-input" type="date" id="date" name="date" value={article.Date} required>
+        <input class="form-input" type="date" id="date" name="date" value={note.Date} required>
     </div>
     <div class="form-field">
         <label class="form-label" for="tags">Tags:</label>
-        <input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value={strings.Join(article.Tags, ",")} required>
+        <input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value={strings.Join(note.Tags, ",")} required>
     </div>
 }
 

@@ -33,7 +33,8 @@ type rssItem struct {
 	GUID        string `xml:"guid"`
 }
 
-// RSSHandler generates and serves an RSS 2.0 feed of articles.
+// RSSHandler generates and serves an RSS 2.0 feed of notes. GUIDs keep the old /articles address so feed
+// readers don't show every note again as new.
 func RSSHandler(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -42,17 +43,17 @@ func RSSHandler(
 	site := Site()
 	baseURL := strings.TrimRight(site.URL, "/")
 
-	articles, err := service.ListNotes(r.Context(), s, "all")
+	notes, err := service.ListNotes(r.Context(), s, "all")
 	if err != nil {
-		log.Printf("RSSHandler: failed to list articles: %v", err)
+		log.Printf("RSSHandler: failed to list notes: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 
 		return
 	}
 
-	items := make([]rssItem, 0, len(articles))
+	items := make([]rssItem, 0, len(notes))
 
-	for _, a := range articles {
+	for _, a := range notes {
 		desc := a.Subtitle
 		if desc == "" {
 			desc = a.Preview
@@ -67,7 +68,7 @@ func RSSHandler(
 
 		items = append(items, rssItem{
 			Title:       a.Title,
-			Link:        baseURL + "/articles/" + a.Slug(),
+			Link:        baseURL + "/notes/" + a.Slug(),
 			Description: desc,
 			PubDate:     pubDate,
 			GUID:        baseURL + "/articles/" + a.Slug(),

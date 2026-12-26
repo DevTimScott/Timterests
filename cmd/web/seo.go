@@ -58,7 +58,7 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	staticPages := []sitemapURL{{Loc: baseURL + "/", Priority: "1.0", ChangeFreq: "weekly", LastMod: now}}
 
 	for _, p := range []sitemapURL{
-		{Loc: "/articles", Priority: "0.9", ChangeFreq: "weekly", LastMod: now},
+		{Loc: "/notes", Priority: "0.9", ChangeFreq: "weekly", LastMod: now},
 		{Loc: "/projects", Priority: "0.9", ChangeFreq: "monthly", LastMod: now},
 		{Loc: "/reading-list", Priority: "0.7", ChangeFreq: "monthly", LastMod: now},
 		{Loc: "/about", Priority: "0.8", ChangeFreq: "monthly", LastMod: now},
@@ -70,16 +70,16 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	}
 
 	var (
-		articles []model.Note
+		notes    []model.Note
 		projects []model.Project
 		books    []model.ReadingList
 		err      error
 	)
 
-	if visible.IsPublic("articles") {
-		articles, err = service.ListNotes(r.Context(), s, "all")
+	if visible.IsPublic("notes") {
+		notes, err = service.ListNotes(r.Context(), s, "all")
 		if err != nil {
-			log.Printf("SitemapHandler: failed to list articles: %v", err)
+			log.Printf("SitemapHandler: failed to list notes: %v", err)
 		}
 	}
 
@@ -97,12 +97,12 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 		}
 	}
 
-	urls := make([]sitemapURL, 0, len(staticPages)+len(articles)+len(projects)+len(books))
+	urls := make([]sitemapURL, 0, len(staticPages)+len(notes)+len(projects)+len(books))
 	urls = append(urls, staticPages...)
 
-	for _, a := range articles {
+	for _, a := range notes {
 		urls = append(urls, sitemapURL{
-			Loc:        baseURL + "/articles/" + a.Slug(),
+			Loc:        baseURL + "/notes/" + a.Slug(),
 			LastMod:    a.Date,
 			ChangeFreq: "yearly",
 			Priority:   "0.8",

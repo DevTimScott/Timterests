@@ -80,7 +80,7 @@ func TestWrongMethodAndUnknownPathAre404(t *testing.T) {
 	handler := newTestServer(t)
 
 	for _, route := range []string{
-		"GET /write", "GET /admin/sections", "GET /admin/documents/delete", "GET /download/new", "POST /articles",
+		"GET /write", "GET /admin/sections", "GET /admin/documents/delete", "GET /download/new", "POST /notes",
 		"GET /logout", "GET /no-such-page",
 	} {
 		t.Run(route, func(t *testing.T) {
@@ -124,7 +124,7 @@ func TestNotFoundLogsMethodAndPath(t *testing.T) {
 func TestPublicRoutesStayReachable(t *testing.T) {
 	handler := newTestServer(t)
 
-	for _, route := range []string{"/articles", "/projects", "/reading-list", "/login", "/health"} {
+	for _, route := range []string{"/notes", "/projects", "/reading-list", "/login", "/health"} {
 		t.Run(route, func(t *testing.T) {
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, route, nil)
 			rec := httptest.NewRecorder()

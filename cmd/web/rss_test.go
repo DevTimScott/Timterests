@@ -80,7 +80,7 @@ func TestRSSHandler(t *testing.T) {
 			t.Errorf("RSS item link missing base URL: %q", item.Link)
 		}
 
-		if strings.Contains(item.Link, "//article") {
+		if strings.Contains(item.Link, "//note") {
 			t.Errorf("RSS item link has double slash: %q", item.Link)
 		}
 

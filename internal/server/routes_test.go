@@ -176,14 +176,14 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 		"/home",
 		"/web",
 		"/web/home",
-		"/articles",
+		"/notes",
 		"/projects",
 		"/reading-list",
 		"/login",
 		"/sitemap.xml",
 		"/about",
 		"/about/tab?tab=skills",
-		"/articles/list",
+		"/notes/list",
 		"/projects/list",
 		"/reading-list/list",
 		"/writer",
@@ -196,7 +196,7 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 		"/write/suggest",
 		"/download",
 		"/download/new",
-		"/articles/test-note",
+		"/notes/test-note",
 		"/projects/test-project",
 		"/reading-list/test-book",
 		"/letters/test-letter",
@@ -221,6 +221,20 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 				t.Errorf("expected non-zero status code for %s", path)
 			}
 		})
+	}
+}
+
+func TestOldArticleLinksRedirect(t *testing.T) {
+	handler := newTestServer(t)
+
+	for path, want := range map[string]string{
+		"/articles":           "/notes",
+		"/articles/test-note": "/notes/test-note",
+	} {
+		rec := get(t, handler, path, nil)
+		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != want {
+			t.Errorf("%s: got %d to %q, want 301 to %q", path, rec.Code, rec.Header().Get("Location"), want)
+		}
 	}
 }
 

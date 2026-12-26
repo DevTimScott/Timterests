@@ -7,19 +7,19 @@ import (
 	"timterests/internal/service"
 )
 
-// TestArticleAdapters verifies that service-layer model types are correctly
+// TestNoteAdapters verifies that service-layer model types are correctly
 // converted to Card components by the adapter functions.
-func TestArticleAdapters(t *testing.T) {
+func TestNoteAdapters(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)
 
-	t.Run("ArticleCard preserves all fields", func(t *testing.T) {
+	t.Run("NoteCard preserves all fields", func(t *testing.T) {
 		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 1)
 		if err != nil {
 			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
-		card := web.ArticleCard(*ma)
+		card := web.NoteCard(*ma)
 
 		if card.Title != ma.Title {
 			t.Errorf("Title mismatch: got %q, want %q", card.Title, ma.Title)
@@ -34,7 +34,7 @@ func TestArticleAdapters(t *testing.T) {
 		}
 	})
 
-	t.Run("ArticleCard from slice preserves length", func(t *testing.T) {
+	t.Run("NoteCard from slice preserves length", func(t *testing.T) {
 		mas, err := service.ListNotes(ctx, *s, "all")
 		if err != nil {
 			t.Fatalf("service.ListNotes failed: %v", err)
@@ -42,7 +42,7 @@ func TestArticleAdapters(t *testing.T) {
 
 		cards := make([]any, len(mas))
 		for i, a := range mas {
-			cards[i] = web.ArticleCard(a)
+			cards[i] = web.NoteCard(a)
 		}
 
 		if len(cards) != len(mas) {
@@ -50,21 +50,21 @@ func TestArticleAdapters(t *testing.T) {
 		}
 	})
 
-	t.Run("ArticleCard produces correct URL", func(t *testing.T) {
+	t.Run("NoteCard produces correct URL", func(t *testing.T) {
 		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 5)
 		if err != nil {
 			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
-		card := web.ArticleCard(*ma)
+		card := web.NoteCard(*ma)
 
-		expectedURL := "/articles/test-note"
+		expectedURL := "/notes/test-note"
 		if card.Get != expectedURL {
 			t.Errorf("card URL: got %q, want %q", card.Get, expectedURL)
 		}
 
 		if card.ImagePath != "" {
-			t.Errorf("article card should have no ImagePath, got %q", card.ImagePath)
+			t.Errorf("note card should have no ImagePath, got %q", card.ImagePath)
 		}
 
 		if card.Date != ma.Date {

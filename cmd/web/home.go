@@ -16,20 +16,20 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	visible := sections.FromContext(r.Context())
 
 	var (
-		articles []model.Note
+		notes []model.Note
 		projects []model.Project
 		err      error
 	)
 
-	if visible.IsPublic("articles") {
-		articles, err = service.ListNotes(r.Context(), s, "all")
+	if visible.IsPublic("notes") {
+		notes, err = service.ListNotes(r.Context(), s, "all")
 		if err != nil {
-			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "listArticles")
+			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "listNotes")
 
 			return
 		}
 
-		articles = articles[:min(len(articles), homeArticleCount)]
+		notes = notes[:min(len(notes), homeNoteCount)]
 	}
 
 	if visible.IsPublic("projects") {
@@ -43,7 +43,7 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 		projects = featuredFirst(projects, "Timterests")[:min(len(projects), homeProjectCount)]
 	}
 
-	component := HomeForm(articles, projects)
+	component := HomeForm(notes, projects)
 
 	err = renderHTML(w, r, http.StatusOK, component)
 	if err != nil {
@@ -52,7 +52,7 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 }
 
 const (
-	homeArticleCount = 5
+	homeNoteCount = 5
 	homeProjectCount = 3
 )
 

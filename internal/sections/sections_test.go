@@ -9,10 +9,10 @@ import (
 )
 
 func TestIsPublic(t *testing.T) {
-	s := sections.Settings{"articles": sections.Admin, "letters": sections.Public}
+	s := sections.Settings{"notes": sections.Admin, "letters": sections.Public}
 
 	for name, want := range map[string]bool{
-		"articles": false,
+		"notes":    false,
 		"letters":  true,
 		"projects": false,
 		"home":     true,
@@ -24,7 +24,7 @@ func TestIsPublic(t *testing.T) {
 }
 
 func TestFromContextOutsideARequest(t *testing.T) {
-	if sections.FromContext(t.Context()).IsPublic("articles") {
+	if sections.FromContext(t.Context()).IsPublic("notes") {
 		t.Error("expected sections to be hidden outside a request")
 	}
 }
@@ -42,13 +42,26 @@ func TestStoreGet(t *testing.T) {
 	t.Run("reads the stored settings", func(t *testing.T) {
 		store := storagetest.New(t, t.TempDir())
 
+		err := store.WriteFile(t.Context(), sections.Key, []byte("notes: public\n"))
+		if err != nil {
+			t.Fatalf("writing settings: %v", err)
+		}
+
+		if !sections.NewStore(store).Get(t.Context()).IsPublic("notes") {
+			t.Error("expected notes to be public")
+		}
+	})
+
+	t.Run("reads the old articles name as notes", func(t *testing.T) {
+		store := storagetest.New(t, t.TempDir())
+
 		err := store.WriteFile(t.Context(), sections.Key, []byte("articles: public\n"))
 		if err != nil {
 			t.Fatalf("writing settings: %v", err)
 		}
 
-		if !sections.NewStore(store).Get(t.Context()).IsPublic("articles") {
-			t.Error("expected articles to be public")
+		if !sections.NewStore(store).Get(t.Context()).IsPublic("notes") {
+			t.Error("expected notes to be public")
 		}
 	})
 
@@ -74,21 +87,21 @@ func TestStoreSave(t *testing.T) {
 	st := sections.NewStore(store)
 	st.Get(t.Context())
 
-	err := st.Save(t.Context(), sections.Settings{"articles": sections.Admin, "letters": sections.Public})
+	err := st.Save(t.Context(), sections.Settings{"notes": sections.Admin, "letters": sections.Public})
 	if err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
-	if got := st.Get(t.Context()); got.IsPublic("articles") || !got.IsPublic("letters") {
-		t.Errorf("cached %v, want articles hidden and letters public", got)
+	if got := st.Get(t.Context()); got.IsPublic("notes") || !got.IsPublic("letters") {
+		t.Errorf("cached %v, want notes hidden and letters public", got)
 	}
 
-	if got := sections.NewStore(store).Get(t.Context()); got.IsPublic("articles") || !got.IsPublic("letters") {
-		t.Errorf("reloaded %v, want articles hidden and letters public", got)
+	if got := sections.NewStore(store).Get(t.Context()); got.IsPublic("notes") || !got.IsPublic("letters") {
+		t.Errorf("reloaded %v, want notes hidden and letters public", got)
 	}
 
 	for name, bad := range map[string]sections.Settings{
-		"unknown visibility": {"articles": "secret"},
+		"unknown visibility": {"notes": "secret"},
 		"unknown section":    {"admin": sections.Public},
 	} {
 		if st.Save(t.Context(), bad) == nil {
@@ -108,7 +121,7 @@ func TestStoreSaveRefusesUnloadedSettings(t *testing.T) {
 	st := sections.NewStore(store)
 	st.Get(t.Context())
 
-	err = st.Save(t.Context(), sections.Settings{"articles": sections.Public})
+	err = st.Save(t.Context(), sections.Settings{"notes": sections.Public})
 	if !errors.Is(err, sections.ErrNotLoaded) {
 		t.Errorf("Save = %v, want ErrNotLoaded", err)
 	}

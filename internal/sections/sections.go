@@ -35,7 +35,7 @@ type Settings map[string]string
 
 // Names returns the sections that can be toggled, in nav order.
 func Names() []string {
-	return []string{"articles", "projects", "reading-list", "about", "letters"}
+	return []string{"notes", "projects", "reading-list", "about", "letters"}
 }
 
 // IsPublic reports whether name is a section set to Public, or not a section at all.
@@ -45,6 +45,15 @@ func (s Settings) IsPublic(name string) bool {
 	}
 
 	return s[name] == Public
+}
+
+// renameArticles reads the section's old name, articles, as notes until the settings are next saved.
+func (s Settings) renameArticles() {
+	if _, ok := s["notes"]; !ok && s["articles"] != "" {
+		s["notes"] = s["articles"]
+	}
+
+	delete(s, "articles")
 }
 
 type contextKey struct{}
@@ -102,6 +111,8 @@ func (st *Store) Get(ctx context.Context) Settings {
 	if loaded == nil {
 		loaded = Settings{}
 	}
+
+	loaded.renameArticles()
 
 	st.settings = loaded
 	st.loadedAt = time.Now()

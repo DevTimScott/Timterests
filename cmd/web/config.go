@@ -22,7 +22,7 @@ func Site() SiteConfig {
 		AuthorName:     envOr("AUTHOR_NAME", "Tim Scott"),
 		URL:            envOr("SITE_URL", "https://timterests.com"),
 		Description: envOr("SITE_DESCRIPTION",
-			"Tim Scott's personal site — articles, projects, and a curated reading list."),
+			"Tim Scott's personal site — notes, projects, and a curated reading list."),
 		RepoURL:        envOr("REPO_URL", "https://github.com/TheTimbob/timterests"),
 		FontAwesomeKit: envOr("FONTAWESOME_KIT_ID", "3453ab8a44"),
 	}

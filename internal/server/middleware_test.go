@@ -48,7 +48,7 @@ func TestCacheControlMiddlewareSetsPageLifetime(t *testing.T) {
 		path         string
 		cacheControl string
 	}{
-		{"public page is held at the edge only", "/article", "public, max-age=0, s-maxage=60"},
+		{"public page is held at the edge only", "/note", "public, max-age=0, s-maxage=60"},
 		{"unlisted asset keeps the default lifetime", "/assets/site.webmanifest", "public, max-age=60"},
 		{"health is never stored", "/health", "no-store"},
 		{"login is never stored", "/login", "no-store"},
@@ -82,10 +82,10 @@ func TestOriginSecretMiddleware(t *testing.T) {
 		header string
 		want   int
 	}{
-		{"open when no secret is configured", "", "/articles", "", http.StatusOK},
-		{"rejects a missing header", "s3cret", "/articles", "", http.StatusForbidden},
-		{"rejects a wrong header", "s3cret", "/articles", "wrong", http.StatusForbidden},
-		{"accepts the matching header", "s3cret", "/articles", "s3cret", http.StatusOK},
+		{"open when no secret is configured", "", "/notes", "", http.StatusOK},
+		{"rejects a missing header", "s3cret", "/notes", "", http.StatusForbidden},
+		{"rejects a wrong header", "s3cret", "/notes", "wrong", http.StatusForbidden},
+		{"accepts the matching header", "s3cret", "/notes", "s3cret", http.StatusOK},
 		{"leaves health open for the readiness check", "s3cret", "/health", "", http.StatusOK},
 	}
 

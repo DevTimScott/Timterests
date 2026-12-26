@@ -12,16 +12,16 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-func TestArticleListRendering(t *testing.T) {
+func TestNoteListRendering(t *testing.T) {
 	s := testSetup(t, context.Background())
 
-	t.Run("render article list page", func(t *testing.T) {
+	t.Run("render note list page", func(t *testing.T) {
 		t.Parallel()
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.ArticlesPageHandler(rec, req, *s, "all", "list")
+		web.NotesPageHandler(rec, req, *s, "all", "list")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -37,17 +37,17 @@ func TestArticleListRendering(t *testing.T) {
 			t.Errorf("expected page name %q, got %q", categoryTitle, actualPageName)
 		}
 		// Expect the container element to be present.
-		if doc.Find(`[id="articles-container"]`).Length() == 0 {
+		if doc.Find(`[id="notes-container"]`).Length() == 0 {
 			t.Error("expected container element to be rendered, but it wasn't")
 		}
 	})
-	t.Run("render article list only", func(t *testing.T) {
+	t.Run("render note list only", func(t *testing.T) {
 		t.Parallel()
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.ArticlesListHandler(rec, req, *s, "all", "list")
+		web.NotesListHandler(rec, req, *s, "all", "list")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -66,14 +66,14 @@ func TestArticleListRendering(t *testing.T) {
 			t.Error("expected page-list element to be rendered, but it wasn't")
 		}
 	})
-	t.Run("render articles with a selected tag", func(t *testing.T) {
+	t.Run("render notes with a selected tag", func(t *testing.T) {
 		t.Parallel()
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
 		tag := "tag1"
-		web.ArticlesPageHandler(rec, req, *s, tag, "list")
+		web.NotesPageHandler(rec, req, *s, tag, "list")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -83,9 +83,9 @@ func TestArticleListRendering(t *testing.T) {
 		if doc.Find(`ul#page-list`).Length() == 0 {
 			t.Error("expected page-list element to be rendered, but it wasn't")
 		}
-		// Expect at least one article to be rendered.
+		// Expect at least one note to be rendered.
 		if doc.Find(`a.card-container`).Length() == 0 {
-			t.Error("expected at least one article to be rendered, but none were")
+			t.Error("expected at least one note to be rendered, but none were")
 		}
 		// Expect the tag to contain the body of the tag filter.
 		if actualTag := doc.Find(`li.card-tag`).First().Text(); actualTag != tag {
@@ -93,15 +93,15 @@ func TestArticleListRendering(t *testing.T) {
 		}
 	})
 
-	t.Run("exclude articles that do not have the selected tag", func(t *testing.T) {
+	t.Run("exclude notes that do not have the selected tag", func(t *testing.T) {
 		t.Parallel()
 
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		// Enter a non-existent tag to get zero results back (filter all articles).
+		// Enter a non-existent tag to get zero results back (filter all notes).
 		tag := "non-existent-tag"
-		web.ArticlesPageHandler(rec, req, *s, tag, "list")
+		web.NotesPageHandler(rec, req, *s, tag, "list")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -111,21 +111,21 @@ func TestArticleListRendering(t *testing.T) {
 		if doc.Find(`ul#page-list`).Length() == 0 {
 			t.Error("expected page-list element to be rendered, but it wasn't")
 		}
-		// Expect no articles to be rendered.
+		// Expect no notes to be rendered.
 		if doc.Find(`a.card-container`).Length() > 0 {
-			t.Error("expected no articles to be rendered, but some were")
+			t.Error("expected no notes to be rendered, but some were")
 		}
 	})
 }
 
-func TestArticleRendering(t *testing.T) {
+func TestNoteRendering(t *testing.T) {
 	s := testSetup(t, context.Background())
 
-	t.Run("render article page", func(t *testing.T) {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles/test-note", nil)
+	t.Run("render note page", func(t *testing.T) {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes/test-note", nil)
 		rec := httptest.NewRecorder()
 
-		web.GetArticleHandler(rec, req, *s, "test-note")
+		web.GetNoteHandler(rec, req, *s, "test-note")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -137,9 +137,9 @@ func TestArticleRendering(t *testing.T) {
 			t.Error("expected title element to be rendered, but it wasn't")
 		}
 
-		// Expect the article content to be present
-		if doc.Find("#article-container").Length() == 0 {
-			t.Error("expected article container to be rendered, but it wasn't")
+		// Expect the note content to be present
+		if doc.Find("#note-container").Length() == 0 {
+			t.Error("expected note container to be rendered, but it wasn't")
 		}
 
 		// Expect headers to be present
@@ -152,7 +152,7 @@ func TestArticleRendering(t *testing.T) {
 		}
 
 		// Expect the reading time estimate to be present and formatted correctly.
-		readingTime := doc.Find("#article-container .reading-time").First().Text()
+		readingTime := doc.Find("#note-container .reading-time").First().Text()
 		if readingTime == "" {
 			t.Error("expected reading time element to be rendered, but it wasn't")
 		}
@@ -163,13 +163,13 @@ func TestArticleRendering(t *testing.T) {
 	})
 }
 
-func TestGetArticleNotFound(t *testing.T) {
+func TestGetNoteNotFound(t *testing.T) {
 	s := testSetup(t, context.Background())
-	t.Run("returns 404 for non-existent article ID", func(t *testing.T) {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/article?id=non-existent-id", nil)
+	t.Run("returns 404 for non-existent note ID", func(t *testing.T) {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/note?id=non-existent-id", nil)
 		rec := httptest.NewRecorder()
 
-		web.GetArticleHandler(rec, req, *s, "non-existent-id")
+		web.GetNoteHandler(rec, req, *s, "non-existent-id")
 
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("expected status 404, got %d", rec.Code)
@@ -202,18 +202,18 @@ func TestFormatDateForFilename(t *testing.T) {
 	}
 }
 
-func TestArticlesGridDesign(t *testing.T) {
+func TestNotesGridDesign(t *testing.T) {
 	s := testSetup(t, context.Background())
 
-	t.Run("render articles with grid design", func(t *testing.T) {
+	t.Run("render notes with grid design", func(t *testing.T) {
 		t.Parallel()
 
 		req := httptest.NewRequestWithContext(
-			context.Background(), http.MethodGet, "/articles?design=grid", nil,
+			context.Background(), http.MethodGet, "/notes?design=grid", nil,
 		)
 		rec := httptest.NewRecorder()
 
-		web.ArticlesPageHandler(rec, req, *s, "all", "grid")
+		web.NotesPageHandler(rec, req, *s, "all", "grid")
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected status 200, got %d", rec.Code)
@@ -229,15 +229,15 @@ func TestArticlesGridDesign(t *testing.T) {
 		}
 	})
 
-	t.Run("render articles with links design", func(t *testing.T) {
+	t.Run("render notes with links design", func(t *testing.T) {
 		t.Parallel()
 
 		req := httptest.NewRequestWithContext(
-			context.Background(), http.MethodGet, "/articles?design=links", nil,
+			context.Background(), http.MethodGet, "/notes?design=links", nil,
 		)
 		rec := httptest.NewRecorder()
 
-		web.ArticlesPageHandler(rec, req, *s, "all", "links")
+		web.NotesPageHandler(rec, req, *s, "all", "links")
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("expected status 200, got %d", rec.Code)
@@ -254,30 +254,30 @@ func TestArticlesGridDesign(t *testing.T) {
 	})
 }
 
-func TestArticleCardConversion(t *testing.T) {
+func TestNoteCardConversion(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)
 
-	t.Run("article to card conversion", func(t *testing.T) {
-		testArticlePath := "articles/test-note.yaml"
+	t.Run("note to card conversion", func(t *testing.T) {
+		testNotePath := "articles/test-note.yaml"
 
-		article, err := service.GetNote(ctx, *s, testArticlePath, 1)
+		note, err := service.GetNote(ctx, *s, testNotePath, 1)
 		if err != nil {
-			t.Fatalf("failed to get article: %v", err)
+			t.Fatalf("failed to get note: %v", err)
 		}
 
-		card := web.ArticleCard(*article)
+		card := web.NoteCard(*note)
 
-		if card.Title != article.Title {
-			t.Errorf("expected card title %q, got %q", article.Title, card.Title)
+		if card.Title != note.Title {
+			t.Errorf("expected card title %q, got %q", note.Title, card.Title)
 		}
 
-		if card.Subtitle != article.Subtitle {
-			t.Errorf("expected card subtitle %q, got %q", article.Subtitle, card.Subtitle)
+		if card.Subtitle != note.Subtitle {
+			t.Errorf("expected card subtitle %q, got %q", note.Subtitle, card.Subtitle)
 		}
 
-		if card.Get != "/articles/test-note" {
-			t.Errorf("expected card get URL '/articles/test-note', got %q", card.Get)
+		if card.Get != "/notes/test-note" {
+			t.Errorf("expected card get URL '/notes/test-note', got %q", card.Get)
 		}
 	})
 }
