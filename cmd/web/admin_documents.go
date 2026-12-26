@@ -17,7 +17,6 @@ import (
 
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
-	"timterests/internal/model"
 	"timterests/internal/storage"
 )
 
@@ -37,7 +36,7 @@ type DocumentInfo struct {
 // DocTypes returns the content directories the admin dashboard lists. A function
 // rather than a package variable so callers cannot mutate the shared slice.
 func DocTypes() []string {
-	return []string{model.NotesFolder, "projects", "reading-list", "letters"}
+	return []string{"articles", "projects", "reading-list", "letters"}
 }
 
 // AdminDocumentsParams holds the data passed to the admin documents template.

@@ -58,7 +58,7 @@ templ DocumentTypeComponent(doctype string) {
                 hx-get="/writer/form"
                 hx-target="#document-form"
                 hx-trigger="change">
-            <option value={ model.NotesFolder } selected?={ doctype == model.NotesFolder }>Note</option>
+            <option value="articles" selected?={doctype == "articles"}>Note</option>
             <option value="letters" selected?={doctype == "letters"}>Letter</option>
             <option value="projects" selected?={doctype == "projects"}>Project</option>
             <option value="reading-list" selected?={doctype == "reading-list"}>Book</option>

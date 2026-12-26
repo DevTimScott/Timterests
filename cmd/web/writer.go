@@ -44,7 +44,7 @@ func emptyFormData(docType string) WriterFormData {
 	default:
 		doc := model.Note{}
 
-		return WriterFormData{Doc: doc.Document, DocType: model.NotesFolder, Fields: NoteFormContent(&doc)}
+		return WriterFormData{Doc: doc.Document, DocType: "articles", Fields: NoteFormContent(&doc)}
 	}
 }
 
@@ -209,14 +209,13 @@ func getTypeContentRaw(ctx context.Context, docType, key string, id int, s stora
 	idStr := strconv.Itoa(id)
 
 	switch docType {
-	case model.NotesFolder:
+	case "articles":
 		c, err := loadRawDoc[model.Note](ctx, key, idStr, s)
 		if err != nil {
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: model.NotesFolder,
-			Fields: NoteFormContent(&c.Doc)}, nil
+		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "articles", Fields: NoteFormContent(&c.Doc)}, nil
 	case "projects":
 		c, err := loadRawDoc[model.Project](ctx, key, idStr, s)
 		if err != nil {
@@ -292,7 +291,7 @@ func generateSlug(formData map[string]any, docType string) (string, error) {
 
 	sanitizedTitle := storage.SanitizeFilename(title)
 
-	if docType == model.NotesFolder {
+	if docType == "articles" {
 		noteDate, ok := formData["date"].(string)
 		if !ok {
 			return "", errors.New("invalid date in form data")

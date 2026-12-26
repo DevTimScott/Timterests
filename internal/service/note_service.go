@@ -22,7 +22,7 @@ import (
 func ListNotes(ctx context.Context, s storage.Storage, tag string) ([]model.Note, error) {
 	var notes []model.Note
 
-	prefix := model.NotesFolder + "/"
+	prefix := "articles/"
 
 	noteFiles, err := s.ListObjects(ctx, prefix)
 	if err != nil {

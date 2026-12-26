@@ -14,7 +14,6 @@ import (
 	"timterests/cmd/web"
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
-	"timterests/internal/model"
 	"timterests/internal/sections"
 )
 
@@ -178,7 +177,7 @@ func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
 
 	docType := r.FormValue("document-type")
 	if docType == "" {
-		docType = model.NotesFolder
+		docType = "articles"
 	}
 
 	var typeID int
