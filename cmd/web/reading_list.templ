@@ -9,12 +9,16 @@ templ ReadingListPage(readingLists []model.ReadingList, tags []string, design st
 	@Base("reading-list") {
 		<div id="reading-list-container">
 			<div class="header-controls">
-				<h1 class="category-title">Reading List</h1>
+				<div class="list-heading">
+					<h1 class="category-title">Reading List</h1>
+					@NewButton("reading-list", "book")
+				</div>
                 <div>
                     @components.FilterTags("/reading-list/list", tags)
                     @components.FilterDesign("/reading-list/list", design)
                 </div>
 			</div>
+			@DraftsPlaceholder("reading-list")
 			@ReadingListList(readingLists, design)
 		</div>
 	}
@@ -54,7 +58,7 @@ templ BookPage(book model.ReadingList, dc model.DisplayContent) {
 
 templ BookDisplay(book model.ReadingList, dc model.DisplayContent) {
 	<div id="reading-list-container">
-		@EditButton(dc.S3Key)
+		@EditButton(dc)
 		@templ.Raw(dc.Body)
 		<p class="content-text">Author: { book.Author }</p>
 		<p class="content-text">Published: { book.Published }</p>

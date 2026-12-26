@@ -26,6 +26,8 @@ func protectedRoutes() []string {
 		"GET /admin/documents/edit",
 		"POST /admin/documents/edit",
 		"GET /admin/documents/view",
+		"GET /admin/documents/new",
+		"GET /admin/documents/drafts",
 		"GET /admin/upload",
 		"POST /admin/upload",
 		"GET /writer",

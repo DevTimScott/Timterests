@@ -9,12 +9,16 @@ templ LettersListPage(letters []model.Letter, tags []string, design string) {
 	@Base("letters") {
 		<div id="letters-container">
 		    <div class="header-controls">
-				<h1 class="category-title">Letters</h1>
+				<div class="list-heading">
+					<h1 class="category-title">Letters</h1>
+					@NewButton("letters", "letter")
+				</div>
 				<div>
                 	@components.FilterTags("/letters/list", tags)
                     @components.FilterDesign("/letters/list", design)
 				</div>
 			</div>
+			@DraftsPlaceholder("letters")
 			@LettersList(letters, design)
 		</div>
 	}
@@ -54,7 +58,7 @@ templ LetterPage(dc model.DisplayContent){
 
 templ LetterDisplay(dc model.DisplayContent) {
     <div id="letter-container">
-        @EditButton(dc.S3Key)
+        @EditButton(dc)
         @templ.Raw(dc.Body)
     </div>
 }

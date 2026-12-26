@@ -58,7 +58,7 @@ func ListNotes(ctx context.Context, s storage.Storage, tag string) ([]model.Note
 
 		docIdx++
 
-		if tag == "all" || tag == "" || slices.Contains(note.Tags, tag) {
+		if listed(ctx, note.Document) && (tag == "all" || tag == "" || slices.Contains(note.Tags, tag)) {
 			notes = append(notes, *note)
 		}
 	}

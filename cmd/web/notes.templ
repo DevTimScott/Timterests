@@ -39,7 +39,10 @@ templ NotesListPage(years []NotesYear, filters NoteFilters) {
 	@Base("notes") {
 		<div id="notes-container">
 		    <div class="header-controls">
-				<h1 class="category-title">Notes</h1>
+				<div class="list-heading">
+					<h1 class="category-title">Notes</h1>
+					@NewButton("notes", "note")
+				</div>
 				<form class="note-filters" hx-get="/notes" hx-trigger="change" hx-target="body" hx-push-url="true">
 					@components.FilterSelect("tag", "Tag", filters.Tags, filters.Tag)
 					if len(filters.Projects) > 0 {
@@ -47,6 +50,7 @@ templ NotesListPage(years []NotesYear, filters NoteFilters) {
 					}
 				</form>
 			</div>
+			@DraftsPlaceholder("notes")
 			@NotesList(years)
 		</div>
 	}
@@ -108,7 +112,7 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Projec
 			@NoteNeighbours(older, newer)
 		</div>
 		<aside class="detail-aside" aria-label="Note details">
-			@EditButton(note.S3Key)
+			@EditButton(dc)
 			<dl class="detail-facts">
 				if project.Title != "" {
 					<div>

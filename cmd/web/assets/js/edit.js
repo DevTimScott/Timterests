@@ -1,8 +1,9 @@
-// showEditButtons reveals the Edit button to a signed-in admin. The server still checks every request.
+// showEditButtons reveals the Edit and New buttons to a signed-in admin, and loads the drafts. The server still checks every request.
 function showEditButtons() {
     if (!/(^|; )signed_in=/.test(document.cookie)) return;
 
     document.querySelectorAll('.edit-button').forEach(button => button.hidden = false);
+    document.querySelectorAll('.drafts').forEach(drafts => htmx.trigger(drafts, 'show-drafts'));
 }
 
 // showSaveError tells the editor its save failed, leaving the text in place.
@@ -15,9 +16,8 @@ function unsavedForm() {
     return document.querySelector('.edit-form[data-changed]');
 }
 
-document.addEventListener('DOMContentLoaded', showEditButtons);
 window.addEventListener('pageshow', showEditButtons);
-document.addEventListener('htmx:afterSwap', showEditButtons);
+document.addEventListener('htmx:load', showEditButtons);
 
 document.addEventListener('input', function (event) {
     const form = event.target.closest('.edit-form');

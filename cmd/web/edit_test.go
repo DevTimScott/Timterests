@@ -224,6 +224,10 @@ func TestEditorRejectsOtherKeys(t *testing.T) {
 			t.Errorf("opening %q: got %d, want 400", key, rec.Code)
 		}
 
+		if key == "" {
+			continue
+		}
+
 		form := url.Values{"document-type": {"notes"}, "document-key": {key}, "title": {"T"}, "date": {"2026-01-01"}}
 		if rec := saveEdit(t, s, form); rec.Code != http.StatusBadRequest {
 			t.Errorf("saving %q: got %d, want 400", key, rec.Code)
@@ -240,5 +244,84 @@ func TestNoteEditorOffersEveryProject(t *testing.T) {
 
 	if doc.Find(`#project option[value="test-project"]`).Length() != 1 {
 		t.Error("expected a project no note uses yet to be offered")
+	}
+}
+
+// newDocument returns the values the editor of a new document would post.
+func newDocument(t *testing.T, s *storage.Storage, docType string) url.Values {
+	t.Helper()
+
+	a, addAuthCookie := testAuthentication(t)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents/new", nil)
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.NewDocumentHandler(rec, req, *s, docType, a)
+
+	doc := parsePage(t, rec)
+	if value := doc.Find(".edit-form button[type=submit]").First().AttrOr("value", ""); value != "true" {
+		t.Errorf("%s: pressing Enter should save a draft, but the first button sends draft=%q", docType, value)
+	}
+
+	return url.Values{
+		"document-type": {doc.Find("input[name=document-type]").AttrOr("value", "")},
+		"date":          {doc.Find("input[name=date]").AttrOr("value", "")},
+		"title":         {"Half written"},
+		"tags":          {""},
+		"draft":         {"true"},
+	}
+}
+
+func TestNewDraftThenPublish(t *testing.T) {
+	for _, docType := range web.DocTypes() {
+		s := editableStorage(t)
+
+		rec := saveEdit(t, s, newDocument(t, s, docType))
+		address := rec.Header().Get("Hx-Push-Url")
+
+		if parsePage(t, rec).Find(".draft-label").Length() != 1 {
+			t.Errorf("%s: a saved draft should be marked as one", docType)
+		}
+
+		if path.Dir(address) != "/"+docType {
+			t.Fatalf("%s: new document's address = %q", docType, address)
+		}
+
+		key := strings.TrimPrefix(address, "/") + ".yaml"
+		if savedFields(t, s, key)["draft"] != true {
+			t.Errorf("%s: expected %s to be saved as a draft", docType, key)
+		}
+
+		_, form := openEditor(t, s, key)
+		form.Set("title", "Finished")
+		form.Set("draft", "false")
+
+		rec = saveEdit(t, s, form)
+		if parsePage(t, rec).Find(".draft-label").Length() != 0 || rec.Header().Get("Hx-Push-Url") != "" {
+			t.Errorf("%s: publishing should drop the draft mark and keep the address", docType)
+		}
+
+		if fields := savedFields(t, s, key); fields["draft"] != false || fields["title"] != "Finished" {
+			t.Errorf("%s: fields after publishing = %v", docType, fields)
+		}
+	}
+}
+
+func TestNewDocumentNeverReplacesAnother(t *testing.T) {
+	s := editableStorage(t)
+
+	for _, want := range []string{"/projects/half-written", "/projects/half-written-2", "/projects/half-written-3"} {
+		rec := saveEdit(t, s, newDocument(t, s, "projects"))
+		if got := rec.Header().Get("Hx-Push-Url"); got != want {
+			t.Errorf("new document's address = %q, want %q", got, want)
+		}
+	}
+}
+
+func TestPublishedDocumentHasOneSaveButton(t *testing.T) {
+	doc, _ := openEditor(t, testSetup(t, t.Context()), "notes/test-note.yaml")
+
+	if got := doc.Find(".edit-form button[type=submit]").Text(); got != "Save" {
+		t.Errorf("submit buttons = %q, want only Save", got)
 	}
 }

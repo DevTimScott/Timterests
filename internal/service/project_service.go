@@ -58,7 +58,7 @@ func ListProjects(ctx context.Context, s storage.Storage, tag string) ([]model.P
 
 		docIdx++
 
-		if tag == "" || tag == "all" || slices.Contains(project.Tags, tag) {
+		if listed(ctx, project.Document) && (tag == "" || tag == "all" || slices.Contains(project.Tags, tag)) {
 			projects = append(projects, *project)
 		}
 	}

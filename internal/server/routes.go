@@ -13,6 +13,8 @@ import (
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
 	"timterests/internal/sections"
+	"timterests/internal/service"
+	"timterests/internal/storage"
 )
 
 // Cache lifetimes. Filenames are not content-hashed, so changes only
@@ -71,9 +73,7 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /notes", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.NotesPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("project"))
 	}))
-	mux.Handle("GET /notes/{slug}", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
-		web.GetNoteHandler(w, r, *s.Storage, r.PathValue("slug"))
-	}))
+	mux.Handle("GET /notes/{slug}", s.document("notes", web.GetNoteHandler))
 	mux.Handle("GET /rss.xml", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.RSSHandler(w, r, *s.Storage)
 	}))
@@ -84,9 +84,7 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /projects/list", s.section("projects", func(w http.ResponseWriter, r *http.Request) {
 		web.ProjectsListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))
-	mux.Handle("GET /projects/{slug}", s.section("projects", func(w http.ResponseWriter, r *http.Request) {
-		web.GetProjectHandler(w, r, *s.Storage, r.PathValue("slug"))
-	}))
+	mux.Handle("GET /projects/{slug}", s.document("projects", web.GetProjectHandler))
 
 	mux.Handle("GET /reading-list", s.section("reading-list", func(w http.ResponseWriter, r *http.Request) {
 		web.ReadingListPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
@@ -94,9 +92,7 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /reading-list/list", s.section("reading-list", func(w http.ResponseWriter, r *http.Request) {
 		web.ReadingListListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))
-	mux.Handle("GET /reading-list/{slug}", s.section("reading-list", func(w http.ResponseWriter, r *http.Request) {
-		web.GetReadingListBook(w, r, *s.Storage, r.PathValue("slug"))
-	}))
+	mux.Handle("GET /reading-list/{slug}", s.document("reading-list", web.GetReadingListBook))
 
 	mux.Handle("GET /letters", s.section("letters", func(w http.ResponseWriter, r *http.Request) {
 		web.LettersPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
@@ -104,9 +100,7 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /letters/list", s.section("letters", func(w http.ResponseWriter, r *http.Request) {
 		web.LettersListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))
-	mux.Handle("GET /letters/{slug}", s.section("letters", func(w http.ResponseWriter, r *http.Request) {
-		web.GetLetterHandler(w, r, *s.Storage, r.PathValue("slug"))
-	}))
+	mux.Handle("GET /letters/{slug}", s.document("letters", web.GetLetterHandler))
 }
 
 // registerAdminRoutes serves the admin pages, all behind requireAuth.
@@ -131,6 +125,12 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	}))
 	mux.Handle("POST /admin/documents/edit", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.SaveEditHandler(w, r, *s.Storage, s.auth)
+	}))
+	mux.Handle("GET /admin/documents/new", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		web.NewDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("type"), s.auth)
+	}))
+	mux.Handle("GET /admin/documents/drafts", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		web.DraftsHandler(w, r, *s.Storage, r.URL.Query().Get("type"), s.auth)
 	}))
 	mux.Handle("GET /admin/documents/view", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.ViewDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
@@ -259,6 +259,25 @@ func (s *Server) section(name string, next http.HandlerFunc) http.Handler {
 		}
 
 		next(w, r)
+	})
+}
+
+// document serves one document of the named section. A draft is not found for anyone but an admin, whose
+// response is never stored so the edge can't hand it to a visitor.
+func (s *Server) document(
+	name string,
+	next func(w http.ResponseWriter, r *http.Request, st storage.Storage, slug string),
+) http.Handler {
+	return s.section(name, func(w http.ResponseWriter, r *http.Request) {
+		slug := r.PathValue("slug")
+
+		if auth.IsAdmin(r.Context()) {
+			w.Header().Set("Cache-Control", noStoreCacheControl)
+
+			r = r.WithContext(service.WithDraft(r.Context(), name+"/"+slug+".yaml"))
+		}
+
+		next(w, r, *s.Storage, slug)
 	})
 }
 

@@ -703,7 +703,8 @@ a:hover {
 
   .note-detail .detail-facts,
   .note-detail .tag-list,
-  .note-detail .edit-button {
+  .note-detail .edit-button,
+  .note-detail .draft-label {
     order: -1;
   }
 
@@ -1369,6 +1370,27 @@ h1 + h2 > .heading-link {
   display: none;
 }
 
+.list-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+}
+
+.list-heading .edit-button {
+  align-self: center;
+}
+
+.drafts:not(:empty) {
+  margin: 2.25rem 0;
+}
+
+.draft-label {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--text-quiet);
+}
+
 .edit-heading {
   display: block;
   width: 100%;
@@ -1411,7 +1433,12 @@ h1 + h2 > .heading-link {
 
 .edit-actions {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.edit-after {
+  order: 1;
 }
 
 .edit-error {

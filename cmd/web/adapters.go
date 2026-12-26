@@ -44,6 +44,17 @@ func LetterCard(l model.Letter) components.Card {
 	}
 }
 
+// DraftCard converts a draft of any type to a Card component for display in lists.
+func DraftCard(d model.Draft) components.Card {
+	return components.Card{
+		Title:   d.Title,
+		Date:    d.Date,
+		Preview: d.Preview,
+		Get:     documentPath(d.S3Key),
+		Tags:    d.Tags,
+	}
+}
+
 // BookCard converts a model.ReadingList to a Card component for display in lists.
 func BookCard(r model.ReadingList) components.Card {
 	return components.Card{
