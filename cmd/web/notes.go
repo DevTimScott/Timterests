@@ -140,7 +140,3 @@ func noteProject(ctx context.Context, s storage.Storage, note model.Note) model.
 
 	return model.Project{}
 }
-
-func FormatDateForFilename(dateStr string) string {
-	return service.FormatNoteDateForFilename(dateStr)
-}

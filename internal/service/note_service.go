@@ -4,7 +4,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"slices"
@@ -74,24 +73,6 @@ func ListNotes(ctx context.Context, s storage.Storage, tag string) ([]model.Note
 // GetNote retrieves a single note by its storage key and numeric ID.
 func GetNote(ctx context.Context, s storage.Storage, key string, id int) (*model.Note, error) {
 	return getDoc[model.Note](ctx, s, key, id)
-}
-
-// GetLatestNote retrieves the most recently dated note from storage.
-// Notes are sorted by date descending; the first one is the latest.
-func GetLatestNote(ctx context.Context, s storage.Storage) (*model.Note, error) {
-	notes, err := ListNotes(ctx, s, "all")
-	if err != nil {
-		return nil, err
-	}
-
-	if len(notes) == 0 {
-		return nil, errors.New("no notes found")
-	}
-
-	// Notes are sorted by date desc — first element is latest.
-	latestNote := notes[0]
-
-	return &latestNote, nil
 }
 
 // FormatNoteDateForFilename converts a date string (YYYY-MM-DD) to MM-DD-YYYY

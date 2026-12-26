@@ -253,31 +253,6 @@ func TestGetNoteNotFound(t *testing.T) {
 	})
 }
 
-func TestFormatDateForFilename(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name     string
-		input    string
-		expected string
-	}{
-		{"valid date", "2026-01-15", "01-15-2026"},
-		{"invalid date returns original", "not-a-date", "not-a-date"},
-		{"empty string", "", ""},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := web.FormatDateForFilename(tc.input)
-			if got != tc.expected {
-				t.Errorf("FormatDateForFilename(%q) = %q, want %q", tc.input, got, tc.expected)
-			}
-		})
-	}
-}
-
 func TestNoteCardConversion(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)

@@ -83,11 +83,6 @@ func getRegistry() map[string]errorDef {
 			"Authentication required.",
 			SeverityWarning, http.StatusUnauthorized,
 		},
-		"FORBIDDEN": {
-			"FORBIDDEN",
-			"You don't have permission to perform this action.",
-			SeverityWarning, http.StatusForbidden,
-		},
 		"STORAGE_FAILED": {
 			"STORAGE_FAILED",
 			"Failed to access storage.",
@@ -102,11 +97,6 @@ func getRegistry() map[string]errorDef {
 			"PARSE_FORM_FAILED",
 			"Failed to parse form data.",
 			SeverityWarning, http.StatusBadRequest,
-		},
-		"LOGIN_FAILED": {
-			"LOGIN_FAILED",
-			"Incorrect email or password.",
-			SeverityWarning, http.StatusUnauthorized,
 		},
 		"PANIC_RECOVERED": {
 			"PANIC_RECOVERED",
@@ -141,11 +131,9 @@ func InternalServerError(err error) *AppError { return New("INTERNAL_SERVER_ERRO
 func NotFound(err error) *AppError            { return New("NOT_FOUND", err) }
 func BadRequest(err error) *AppError          { return New("BAD_REQUEST", err) }
 func Unauthorized(err error) *AppError        { return New("UNAUTHORIZED", err) }
-func Forbidden() *AppError                    { return newFromDef("FORBIDDEN") }
 func StorageFailed(err error) *AppError       { return New("STORAGE_FAILED", err) }
 func RenderFailed(err error) *AppError        { return New("RENDER_FAILED", err) }
 func ParseFormFailed(err error) *AppError     { return New("PARSE_FORM_FAILED", err) }
-func LoginFailed(err error) *AppError         { return New("LOGIN_FAILED", err) }
 func PanicRecovered(err error) *AppError      { return New("PANIC_RECOVERED", err) }
 
 func Is(err, target error) bool { return errors.Is(err, target) }

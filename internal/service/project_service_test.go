@@ -103,26 +103,3 @@ func TestGetProject(t *testing.T) {
 		}
 	})
 }
-
-func TestGetFeaturedProject(t *testing.T) {
-	ctx := context.Background()
-	s := testSetup(t, ctx)
-
-	t.Run("returns project matching title", func(t *testing.T) {
-		project, err := service.GetFeaturedProject(ctx, *s, "Test Project")
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-
-		if project.Title != "Test Project" {
-			t.Errorf("expected title 'Test Project', got %q", project.Title)
-		}
-	})
-
-	t.Run("returns error when title does not match any project", func(t *testing.T) {
-		_, err := service.GetFeaturedProject(ctx, *s, "Does Not Exist")
-		if err == nil {
-			t.Error("expected error for non-existent featured project, got nil")
-		}
-	})
-}
