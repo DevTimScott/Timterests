@@ -16,6 +16,28 @@ import (
 	"timterests/internal/storage"
 )
 
+// NotesYear holds the notes from one year.
+type NotesYear struct {
+	Year  string
+	Notes []model.Note
+}
+
+// notesByYear groups notes, which are sorted by date, under the year of each one's date.
+func notesByYear(notes []model.Note) []NotesYear {
+	var years []NotesYear
+
+	for _, note := range notes {
+		if len(years) == 0 || years[len(years)-1].Year != note.Year() {
+			years = append(years, NotesYear{Year: note.Year()})
+		}
+
+		last := &years[len(years)-1]
+		last.Notes = append(last.Notes, note)
+	}
+
+	return years
+}
+
 // NoteFilters holds the notes page's dropdowns and what is picked in each.
 type NoteFilters struct {
 	Tag      string
@@ -113,7 +135,9 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 		Projects: projectOptions(filterNotes(notes, currentTag, ""), projects, currentProject),
 	}
 
-	err = renderHTML(w, r, http.StatusOK, NotesListPage(filterNotes(notes, currentTag, currentProject), filters))
+	years := notesByYear(filterNotes(notes, currentTag, currentProject))
+
+	err = renderHTML(w, r, http.StatusOK, NotesListPage(years, filters))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "NotesPageHandler", "render")
 	}
