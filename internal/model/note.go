@@ -6,6 +6,7 @@ type Note struct {
 
 	Date    string `validate:"required" yaml:"date"`
 	Updated string `yaml:"updated"`
+	Project string `yaml:"project"`
 }
 
 // Validate checks that the Note has the required fields populated.

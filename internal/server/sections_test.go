@@ -178,6 +178,53 @@ func TestFooterLinksRSSOnlyWithPublicNotes(t *testing.T) {
 	}
 }
 
+func TestNotesAndProjectsLinkOnlyWhenBothPublic(t *testing.T) {
+	for settings, want := range map[string]bool{
+		"notes: public\nprojects: public\n": true, "notes: public\n": false, "projects: public\n": false,
+	} {
+		handler := newServerWithSettings(t, settings)
+
+		note := get(t, handler, "/notes/test-note", nil).Body.String()
+		if got := strings.Contains(note, `<a href="/projects/timterests"`); got != want {
+			t.Errorf("settings %q: note links its project = %t, want %t", settings, got, want)
+		}
+
+		project := get(t, handler, "/projects/timterests", nil).Body.String()
+		if got := strings.Contains(project, `href="/notes/test-note"`); got != want {
+			t.Errorf("settings %q: project links its note = %t, want %t", settings, got, want)
+		}
+
+		other := get(t, handler, "/projects/test-project", nil).Body.String()
+		if strings.Contains(other, "Notes from this project") {
+			t.Errorf("settings %q: project without notes shows a notes section", settings)
+		}
+	}
+}
+
+func TestNotesFilterByTagAndProject(t *testing.T) {
+	handler := newServerWithSettings(t, "notes: public\nprojects: public\n")
+
+	for query, want := range map[string]bool{
+		"project=timterests": true, "tag=tag1&project=timterests": true, "tag=nope&project=timterests": false,
+		"project=not-a-project": true,
+	} {
+		page := get(t, handler, "/notes?"+query, nil).Body.String()
+
+		if got := strings.Contains(page, `href="/notes/test-note"`); got != want {
+			t.Errorf("%s: note listed = %t, want %t", query, got, want)
+		}
+
+		if !strings.Contains(page, `name="project"`) {
+			t.Errorf("%s: project dropdown missing", query)
+		}
+	}
+
+	hidden := get(t, newServerWithSettings(t, "notes: public\n"), "/notes?project=timterests", nil).Body.String()
+	if strings.Contains(hidden, `name="project"`) {
+		t.Error("project dropdown shown while projects are hidden")
+	}
+}
+
 func TestLettersCanBeMadePublic(t *testing.T) {
 	handler := newServerWithSettings(t, "letters: public\n")
 

@@ -628,6 +628,11 @@ a:hover {
   min-width: 0;
 }
 
+.project-notes {
+  max-width: var(--prose-width);
+  margin-top: 2.5rem;
+}
+
 .detail-aside {
   display: flex;
   flex-direction: column;
@@ -683,7 +688,7 @@ a:hover {
     order: -1;
   }
 
-  .note-detail .detail-link {
+  .note-detail .detail-aside > .detail-link {
     padding-top: 1.25rem;
     border-top: 1px solid var(--line);
   }
@@ -901,6 +906,12 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
 }
 
@@ -1520,6 +1531,22 @@ a:hover {
   .header-controls {
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  /* Two filters share the row, each under its label */
+  .note-filters:has(.filter-field + .filter-field) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .filter-field:not(:only-child) {
+    display: block;
+  }
+
+  .filter-field:not(:only-child) .filter-select {
+    width: 100%;
+    margin-top: 0.25rem;
   }
 
   .login-card {
