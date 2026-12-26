@@ -72,7 +72,7 @@ templ NotePage(note model.Note, dc model.DisplayContent) {
 }
 
 templ NoteDisplay(note model.Note, dc model.DisplayContent) {
-	<article id="note-container" class="detail">
+	<article id="note-container" class="detail note-detail">
 		<div class="detail-main">
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
@@ -86,7 +86,7 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent) {
 						<dd><time datetime={ note.Date }>{ note.Date }</time></dd>
 					</div>
 				}
-				if note.Updated != "" {
+				if note.Updated != "" && note.Updated != note.Date {
 					<div>
 						<dt>Last updated</dt>
 						<dd><time datetime={ note.Updated }>{ note.Updated }</time></dd>

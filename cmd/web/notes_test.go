@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"timterests/cmd/web"
+	"timterests/internal/model"
 	"timterests/internal/service"
 
 	"github.com/PuerkitoBio/goquery"
@@ -159,6 +160,23 @@ func TestNoteRendering(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestNoteLastUpdated(t *testing.T) {
+	for updated, want := range map[string]bool{"": false, "2026-01-01": false, "2026-01-15": true} {
+		var page strings.Builder
+
+		note := model.Note{Date: "2026-01-01", Updated: updated}
+
+		err := web.NoteDisplay(note, model.DisplayContent{}).Render(t.Context(), &page)
+		if err != nil {
+			t.Fatalf("failed to render note: %v", err)
+		}
+
+		if got := strings.Contains(page.String(), "Last updated"); got != want {
+			t.Errorf("updated %q: last updated shown = %t, want %t", updated, got, want)
+		}
+	}
 }
 
 func TestGetNoteNotFound(t *testing.T) {

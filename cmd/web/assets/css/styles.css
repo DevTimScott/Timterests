@@ -654,6 +654,32 @@ a:hover {
   font-size: 1rem;
 }
 
+/* On small screens a note's dates and tags sit above its title, and the link back stays below */
+@media (max-width: 899px) {
+  .note-detail {
+    gap: 1rem;
+  }
+
+  .note-detail .detail-aside {
+    display: contents;
+  }
+
+  .note-detail .detail-facts {
+    flex-flow: row wrap;
+    gap: 0.75rem 2rem;
+  }
+
+  .note-detail .detail-facts,
+  .note-detail .tag-list {
+    order: -1;
+  }
+
+  .note-detail .detail-link {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+}
+
 .detail-body {
   max-width: var(--prose-width);
   font-size: 1.125rem;
