@@ -40,23 +40,11 @@ func TestHomeHandler(t *testing.T) {
 func TestRecentArticles(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name    string
-		notes   int
-		covers  int
-		earlier int
-	}{
-		{"no notes", 0, 0, 0},
-		{"one note", 1, 1, 0},
-		{"covers only", 3, 3, 0},
-		{"covers and earlier notes", 5, 3, 2},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, notes := range []int{0, 1, 3} {
+		t.Run(fmt.Sprintf("%d notes", notes), func(t *testing.T) {
 			t.Parallel()
 
-			articles := make([]model.Article, tc.notes)
+			articles := make([]model.Article, notes)
 			for i := range articles {
 				articles[i].Title = fmt.Sprintf("Note %d", i)
 				articles[i].S3Key = fmt.Sprintf("articles/note-%d.yaml", i)
@@ -64,7 +52,7 @@ func TestRecentArticles(t *testing.T) {
 
 			var buf bytes.Buffer
 
-			err := web.RecentArticles(articles, tc.notes).Render(context.Background(), &buf)
+			err := web.RecentArticles(articles).Render(context.Background(), &buf)
 			if err != nil {
 				t.Fatalf("render failed: %v", err)
 			}
@@ -74,16 +62,12 @@ func TestRecentArticles(t *testing.T) {
 				t.Fatalf("failed to parse response: %v", err)
 			}
 
-			if got := doc.Find(".note-cover").Length(); got != tc.covers {
-				t.Errorf("expected %d covers, got %d", tc.covers, got)
+			if got := doc.Find(".home-notes .card-container").Length(); got != notes {
+				t.Errorf("expected %d notes, got %d", notes, got)
 			}
 
-			if got := doc.Find(".note-cover-lead").Length(); got != min(tc.covers, 1) {
-				t.Errorf("expected %d lead note, got %d", min(tc.covers, 1), got)
-			}
-
-			if got := doc.Find(".journal-item").Length(); got != tc.earlier {
-				t.Errorf("expected %d earlier notes, got %d", tc.earlier, got)
+			if got := doc.Find(".home-row-text").Length() == 1; got != (notes == 0) {
+				t.Errorf("empty message shown = %v with %d notes", got, notes)
 			}
 		})
 	}

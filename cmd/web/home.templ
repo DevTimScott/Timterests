@@ -1,22 +1,21 @@
 package web
 
 import (
-	"timterests/cmd/web/components"
 	"timterests/internal/model"
 	"timterests/internal/sections"
 )
 
-templ HomeForm(articles []model.Article, noteCount int, projects []model.Project) {
+templ HomeForm(articles []model.Article, projects []model.Project) {
 	@Base("home") {
-		@HomeContent(articles, noteCount, projects)
+		@HomeContent(articles, projects)
 	}
 }
 
-templ HomeContent(articles []model.Article, noteCount int, projects []model.Project) {
+templ HomeContent(articles []model.Article, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
 		if sections.FromContext(ctx).IsPublic("articles") {
-			@RecentArticles(articles, noteCount)
+			@RecentArticles(articles)
 		}
 		if sections.FromContext(ctx).IsPublic("projects") {
 			@FeaturedProjects(projects)
@@ -39,56 +38,21 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 	</div>
 }
 
-templ RecentArticles(articles []model.Article, noteCount int) {
+templ RecentArticles(articles []model.Article) {
 	<section class="home-section" aria-labelledby="latest-heading">
 		@HomeSectionHeader("latest-heading", "Latest notes", "/articles", "All notes")
 		if len(articles) > 0 {
-			<div class={ "journal", templ.KV("journal-split", len(articles) > homeCoverCount) }>
-				<div class="journal-covers">
-					for i, article := range articles[:min(len(articles), homeCoverCount)] {
-						@NoteCover(article, noteCount-i, i == 0)
-					}
-				</div>
-				if len(articles) > homeCoverCount {
-					@EarlierNotes(articles[homeCoverCount:])
+			<ul class="page-list home-notes">
+				for _, article := range articles {
+					<li>
+						@ArticleCard(article).LargeCard()
+					</li>
 				}
-			</div>
+			</ul>
 		} else {
 			<p class="home-row-text">No notes yet.</p>
 		}
 	</section>
-}
-
-// NoteCover renders a note with a drawing, larger for the lead note. Numbering notes from the oldest
-// keeps each drawing the same as newer notes arrive.
-templ NoteCover(article model.Article, number int, lead bool) {
-	<a class={ "note-cover", templ.KV("note-cover-lead", lead) } href={ templ.SafeURL("/articles/" + article.Slug()) }>
-		<div class="note-art">
-			@components.LineArt(article.Slug(), number)
-		</div>
-		<div class="note-text">
-			<time class="note-date" datetime={ article.Date }>{ article.Date }</time>
-			<h3 class="note-title">{ article.Title }</h3>
-			<p class="note-preview">{ article.Preview }</p>
-		</div>
-	</a>
-}
-
-// EarlierNotes lists the notes that come after the covers.
-templ EarlierNotes(articles []model.Article) {
-	<div class="journal-earlier">
-		<h3 class="journal-label">Earlier</h3>
-		<ul class="home-list">
-			for _, article := range articles {
-				<li>
-					<a class="journal-item" href={ templ.SafeURL("/articles/" + article.Slug()) }>
-						<time class="note-date" datetime={ article.Date }>{ article.Date }</time>
-						<span class="home-list-title">{ article.Title }</span>
-					</a>
-				</li>
-			}
-		</ul>
-	</div>
 }
 
 templ FeaturedProjects(projects []model.Project) {
