@@ -60,18 +60,36 @@ templ ProjectPage(project model.Project, dc model.DisplayContent, repository str
 		Title:       project.Title + " | " + Site().Name,
 		URL:         "/projects/" + project.Slug(),
 	}) {
-		@ProjectDisplay(dc, repository, timespan)
+		@ProjectDisplay(dc, repository, timespan, project.Image, project.Tags)
 	}
 }
 
-templ ProjectDisplay(dc model.DisplayContent, repository string, timespan string) {
-    <div id="project-container">
-		if timespan != "" {
-			<p class="card-date">{ timespan }</p>
-		}
-		if repository != "" && repository != "Private" {
-			<p class="content-text"><i class="fa-brands fa-github"></i> Repository: <a href={ templ.SafeURL(repository) } class="content-text" target="_blank">{ repository }</a></p>
-		}
-        @templ.Raw(dc.Body)
-    </div>
+templ ProjectDisplay(dc model.DisplayContent, repository, timespan, image string, tags []string) {
+	<article id="project-container" class="detail">
+		<div class="detail-main">
+			if image != "" {
+				<img class="detail-hero" src={ string(templ.SafeURL(image)) } alt=""/>
+			}
+			<div class="detail-body">
+				@templ.Raw(dc.Body)
+			</div>
+		</div>
+		<aside class="detail-aside" aria-label="Project details">
+			<dl class="detail-facts">
+				if timespan != "" {
+					<div>
+						<dt>Timeline</dt>
+						<dd>{ timespan }</dd>
+					</div>
+				}
+				if repository != "" && repository != "Private" {
+					<div>
+						<dt>Repository</dt>
+						<dd><a href={ templ.SafeURL(repository) } class="detail-link" target="_blank" rel="noopener">View on GitHub →</a></dd>
+					</div>
+				}
+			</dl>
+			@components.TagList(tags)
+		</aside>
+	</article>
 }

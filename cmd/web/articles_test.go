@@ -152,7 +152,7 @@ func TestArticleRendering(t *testing.T) {
 		}
 
 		// Expect the reading time estimate to be present and formatted correctly.
-		readingTime := doc.Find("#article-container p.card-date").First().Text()
+		readingTime := doc.Find("#article-container .reading-time").First().Text()
 		if readingTime == "" {
 			t.Error("expected reading time element to be rendered, but it wasn't")
 		}
