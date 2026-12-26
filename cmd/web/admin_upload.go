@@ -207,7 +207,7 @@ func validateDocumentYAML(content []byte, docType string) error {
 // emptyDocument returns a pointer to the struct backing a document type.
 func emptyDocument(docType string) any {
 	switch docType {
-	case "articles":
+	case "notes":
 		return &model.Note{}
 	case "projects":
 		return &model.Project{}

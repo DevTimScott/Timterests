@@ -73,7 +73,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("writes both files when valid", func(t *testing.T) {
 		s, dir := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": validYAML,
 			"md-file":   validMD,
 		})
@@ -83,7 +83,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 		web.UploadDocumentHandler(rec, req, *s, a)
 
 		for _, name := range []string{"post.yaml", "post.md"} {
-			path := filepath.Join(dir, "articles", name)
+			path := filepath.Join(dir, "notes", name)
 
 			_, err := os.Stat(path)
 			if err != nil {
@@ -97,7 +97,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("rejects metadata missing a required field", func(t *testing.T) {
 		s, dir := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": "post.yaml|title: No Date\n",
 			"md-file":   validMD,
 		})
@@ -110,7 +110,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 			t.Error("expected the response to name the missing field")
 		}
 
-		_, err := os.Stat(filepath.Join(dir, "articles", "post.yaml"))
+		_, err := os.Stat(filepath.Join(dir, "notes", "post.yaml"))
 		if !os.IsNotExist(err) {
 			t.Error("nothing should be written when validation fails")
 		}
@@ -119,7 +119,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("rejects mismatched filenames", func(t *testing.T) {
 		s, _ := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": validYAML,
 			"md-file":   "different.md|# Other\n",
 		})
@@ -136,7 +136,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("rejects the reserved list slug", func(t *testing.T) {
 		s, _ := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": "list.yaml|title: A Post\ndate: 2026-01-01\n",
 			"md-file":   "list.md|# A Post\n",
 		})
@@ -153,7 +153,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("rejects the wrong extension", func(t *testing.T) {
 		s, _ := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": "post.txt|title: A Post\ndate: 2026-01-01\n",
 			"md-file":   validMD,
 		})
@@ -188,7 +188,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 	t.Run("strips directories from the filename", func(t *testing.T) {
 		s, dir := uploadStorage(t)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": "../../evil.yaml|title: Evil\ndate: 2026-01-01\n",
 			"md-file":   "../../evil.md|# Evil\n",
 		})
@@ -197,7 +197,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 		rec := httptest.NewRecorder()
 		web.UploadDocumentHandler(rec, req, *s, a)
 
-		_, err := os.Stat(filepath.Join(dir, "articles", "evil.yaml"))
+		_, err := os.Stat(filepath.Join(dir, "notes", "evil.yaml"))
 		if err != nil {
 			t.Error("expected the file to land inside the content directory")
 		}
@@ -212,7 +212,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 		s, _ := uploadStorage(t)
 
 		rec := httptest.NewRecorder()
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": validYAML,
 			"md-file":   validMD,
 		})
@@ -231,7 +231,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 
 		body := "# Big\n\n" + strings.Repeat("word ", 40000)
 
-		req := uploadRequest(t, "articles", map[string]string{
+		req := uploadRequest(t, "notes", map[string]string{
 			"yaml-file": validYAML,
 			"md-file":   "post.md|" + body,
 		})
@@ -240,7 +240,7 @@ func TestUploadDocumentHandler(t *testing.T) {
 		rec := httptest.NewRecorder()
 		web.UploadDocumentHandler(rec, req, *s, a)
 
-		written, err := os.ReadFile(filepath.Join(dir, "articles", "post.md"))
+		written, err := os.ReadFile(filepath.Join(dir, "notes", "post.md"))
 		if err != nil {
 			t.Fatalf("expected the body to be written: %v", err)
 		}

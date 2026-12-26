@@ -22,7 +22,7 @@ func TestWriterPageHandler(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/writer", nil)
 		rec := httptest.NewRecorder()
 
-		web.WriterPageHandler(rec, req, *s, "articles", "", 0, a)
+		web.WriterPageHandler(rec, req, *s, "notes", "", 0, a)
 
 		if rec.Code != http.StatusSeeOther {
 			t.Errorf("expected status %d, got %d", http.StatusSeeOther, rec.Code)
@@ -42,7 +42,7 @@ func TestWriterPageHandler(t *testing.T) {
 
 		addAuthCookie(req)
 
-		web.WriterPageHandler(rec, req, *s, "articles", "", 0, a)
+		web.WriterPageHandler(rec, req, *s, "notes", "", 0, a)
 
 		if rec.Code != http.StatusOK {
 			t.Errorf("expected status 200, got %d", rec.Code)
@@ -98,7 +98,7 @@ func TestWriterPageHandler(t *testing.T) {
 			name    string
 			fieldID string
 		}{
-			{"articles", "date"},
+			{"notes", "date"},
 			{"projects", "repository"},
 			{"reading-list", "author"},
 			{"letters", "occasion"},
@@ -132,7 +132,7 @@ func TestWriteDocumentHandler(t *testing.T) {
 		a := auth.NewAuth("test-session", "test-signing-key-at-least-32-chars!!")
 
 		form := url.Values{}
-		form.Set("document-type", "articles")
+		form.Set("document-type", "notes")
 		form.Set("title", "Test")
 		form.Set("subtitle", "Sub")
 		form.Set("body", "Content")
@@ -193,7 +193,7 @@ func TestWriteDocumentHandler(t *testing.T) {
 
 		s := storagetest.New(t, t.TempDir())
 
-		for _, docType := range []string{"images", "prompts", "articles/.."} {
+		for _, docType := range []string{"images", "prompts", "notes/.."} {
 			form := url.Values{}
 			form.Set("document-type", docType)
 			form.Set("title", "Sneaky")

@@ -52,19 +52,6 @@ func TestStoreGet(t *testing.T) {
 		}
 	})
 
-	t.Run("reads the old articles name as notes", func(t *testing.T) {
-		store := storagetest.New(t, t.TempDir())
-
-		err := store.WriteFile(t.Context(), sections.Key, []byte("articles: public\n"))
-		if err != nil {
-			t.Fatalf("writing settings: %v", err)
-		}
-
-		if !sections.NewStore(store).Get(t.Context()).IsPublic("notes") {
-			t.Error("expected notes to be public")
-		}
-	})
-
 	t.Run("unreadable settings hide every section", func(t *testing.T) {
 		store := storagetest.New(t, t.TempDir())
 

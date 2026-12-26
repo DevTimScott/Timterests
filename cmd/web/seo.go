@@ -99,10 +99,10 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	urls := make([]sitemapURL, 0, len(staticPages)+len(notes)+len(projects)+len(books))
 	urls = append(urls, staticPages...)
 
-	for _, a := range notes {
+	for _, note := range notes {
 		urls = append(urls, sitemapURL{
-			Loc:        baseURL + "/notes/" + a.Slug(),
-			LastMod:    a.Date,
+			Loc:        baseURL + "/notes/" + note.Slug(),
+			LastMod:    note.Date,
 			ChangeFreq: "yearly",
 			Priority:   "0.8",
 		})

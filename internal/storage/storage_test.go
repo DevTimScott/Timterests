@@ -193,12 +193,12 @@ func TestValidateKey(t *testing.T) {
 		key   string
 		valid bool
 	}{
-		{"relative key", "articles/test.md", true},
+		{"relative key", "notes/test.md", true},
 		{"absolute path", "/etc/passwd", false},
 		{"parent traversal", "../../../etc/passwd", false},
 		{"empty key", "", false},
-		{"doubled slash", "articles//x.yaml", false},
-		{"dot segment", "articles/./x.yaml", false},
+		{"doubled slash", "notes//x.yaml", false},
+		{"dot segment", "notes/./x.yaml", false},
 	}
 
 	for _, tc := range tests {
@@ -237,7 +237,7 @@ func TestListObjects(t *testing.T) {
 		t.Parallel()
 
 		bucketDir := t.TempDir()
-		subDir := filepath.Join(bucketDir, "articles")
+		subDir := filepath.Join(bucketDir, "notes")
 
 		err := os.MkdirAll(subDir, 0750)
 		if err != nil {
@@ -266,7 +266,7 @@ func TestListObjects(t *testing.T) {
 
 		s := storagetest.New(t, bucketDir)
 
-		objects, err := s.ListObjects(context.Background(), "articles")
+		objects, err := s.ListObjects(context.Background(), "notes")
 		if err != nil {
 			t.Fatalf("ListObjects error: %v", err)
 		}
@@ -332,21 +332,21 @@ func TestGetFile(t *testing.T) {
 		t.Parallel()
 
 		bucketDir := t.TempDir()
-		articlesDir := filepath.Join(bucketDir, "articles")
+		notesDir := filepath.Join(bucketDir, "notes")
 
-		err := os.MkdirAll(articlesDir, 0750)
+		err := os.MkdirAll(notesDir, 0750)
 		if err != nil {
 			t.Fatalf("failed to create dir: %v", err)
 		}
 
-		err = os.WriteFile(filepath.Join(articlesDir, "test.yaml"), []byte("title: Hello"), 0600)
+		err = os.WriteFile(filepath.Join(notesDir, "test.yaml"), []byte("title: Hello"), 0600)
 		if err != nil {
 			t.Fatalf("failed to write file: %v", err)
 		}
 
 		s := storagetest.New(t, bucketDir)
 
-		file, err := s.GetFile(context.Background(), "articles/test.yaml")
+		file, err := s.GetFile(context.Background(), "notes/test.yaml")
 		if err != nil {
 			t.Fatalf("GetFile error: %v", err)
 		}
@@ -367,7 +367,7 @@ func TestGetFile(t *testing.T) {
 
 		s := storagetest.New(t, t.TempDir())
 
-		_, err := s.GetFile(context.Background(), "articles/missing.yaml")
+		_, err := s.GetFile(context.Background(), "notes/missing.yaml")
 		if !errors.Is(err, storage.ErrNotFound) {
 			t.Errorf("expected ErrNotFound, got %v", err)
 		}
@@ -380,28 +380,28 @@ func TestWriteAndDelete(t *testing.T) {
 	dir := t.TempDir()
 	s := storagetest.New(t, dir)
 
-	err := s.WriteFile(t.Context(), "articles/new.yaml", []byte("title: New"))
+	err := s.WriteFile(t.Context(), "notes/new.yaml", []byte("title: New"))
 	if err != nil {
 		t.Fatalf("WriteFile error: %v", err)
 	}
 
-	err = s.WriteFile(t.Context(), "articles/new.md", []byte("# New"))
+	err = s.WriteFile(t.Context(), "notes/new.md", []byte("# New"))
 	if err != nil {
 		t.Fatalf("WriteFile error: %v", err)
 	}
 
-	written, err := os.ReadFile(filepath.Join(dir, "articles", "new.yaml"))
+	written, err := os.ReadFile(filepath.Join(dir, "notes", "new.yaml"))
 	if err != nil || string(written) != "title: New" {
 		t.Errorf("expected yaml uploaded, got %q (%v)", written, err)
 	}
 
-	err = s.DeleteDocument(t.Context(), "articles/new.yaml")
+	err = s.DeleteDocument(t.Context(), "notes/new.yaml")
 	if err != nil {
 		t.Fatalf("DeleteDocument error: %v", err)
 	}
 
 	for _, name := range []string{"new.yaml", "new.md"} {
-		_, err = os.Stat(filepath.Join(dir, "articles", name))
+		_, err = os.Stat(filepath.Join(dir, "notes", name))
 		if !os.IsNotExist(err) {
 			t.Errorf("expected %s deleted", name)
 		}
@@ -443,16 +443,16 @@ func TestGetPreparedFile(t *testing.T) {
 	t.Parallel()
 
 	bucketDir := t.TempDir()
-	articlesDir := filepath.Join(bucketDir, "articles")
+	notesDir := filepath.Join(bucketDir, "notes")
 
-	err := os.MkdirAll(articlesDir, 0750)
+	err := os.MkdirAll(notesDir, 0750)
 	if err != nil {
 		t.Fatalf("failed to create dir: %v", err)
 	}
 
 	yamlContent := "title: Decoded Doc\nsubtitle: Sub\npreview: Preview text.\n"
 
-	err = os.WriteFile(filepath.Join(articlesDir, "doc.yaml"), []byte(yamlContent), 0600)
+	err = os.WriteFile(filepath.Join(notesDir, "doc.yaml"), []byte(yamlContent), 0600)
 	if err != nil {
 		t.Fatalf("failed to write yaml: %v", err)
 	}
@@ -464,7 +464,7 @@ func TestGetPreparedFile(t *testing.T) {
 
 		var doc model.Document
 
-		err := s.GetPreparedFile(context.Background(), "articles/doc.yaml", &doc)
+		err := s.GetPreparedFile(context.Background(), "notes/doc.yaml", &doc)
 		if err != nil {
 			t.Fatalf("GetPreparedFile error: %v", err)
 		}
@@ -479,16 +479,16 @@ func TestGetDocumentBody(t *testing.T) {
 	t.Parallel()
 
 	bucketDir := t.TempDir()
-	articlesDir := filepath.Join(bucketDir, "articles")
+	notesDir := filepath.Join(bucketDir, "notes")
 
-	err := os.MkdirAll(articlesDir, 0750)
+	err := os.MkdirAll(notesDir, 0750)
 	if err != nil {
 		t.Fatalf("failed to create dir: %v", err)
 	}
 
-	mdContent := "# Test Article\n\nSome **bold** text."
+	mdContent := "# Test Note\n\nSome **bold** text."
 
-	err = os.WriteFile(filepath.Join(articlesDir, "test.md"), []byte(mdContent), 0600)
+	err = os.WriteFile(filepath.Join(notesDir, "test.md"), []byte(mdContent), 0600)
 	if err != nil {
 		t.Fatalf("failed to write md file: %v", err)
 	}
@@ -498,7 +498,7 @@ func TestGetDocumentBody(t *testing.T) {
 	t.Run("GetDocumentBodyRaw returns raw markdown", func(t *testing.T) {
 		t.Parallel()
 
-		raw, err := s.GetDocumentBodyRaw(context.Background(), "articles/test.yaml")
+		raw, err := s.GetDocumentBodyRaw(context.Background(), "notes/test.yaml")
 		if err != nil {
 			t.Fatalf("GetDocumentBodyRaw error: %v", err)
 		}
@@ -511,7 +511,7 @@ func TestGetDocumentBody(t *testing.T) {
 	t.Run("GetDocumentBody returns HTML", func(t *testing.T) {
 		t.Parallel()
 
-		html, err := s.GetDocumentBody(context.Background(), "articles/test.yaml")
+		html, err := s.GetDocumentBody(context.Background(), "notes/test.yaml")
 		if err != nil {
 			t.Fatalf("GetDocumentBody error: %v", err)
 		}
@@ -528,7 +528,7 @@ func TestGetDocumentBody(t *testing.T) {
 	t.Run("GetDocumentBody returns error for missing file", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := s.GetDocumentBody(context.Background(), "articles/nonexistent.yaml")
+		_, err := s.GetDocumentBody(context.Background(), "notes/nonexistent.yaml")
 		if err == nil {
 			t.Error("expected error for missing markdown file")
 		}
@@ -582,12 +582,12 @@ func TestNewStorage(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		err = s.WriteFile(t.Context(), "articles/hello.md", []byte("hello"))
+		err = s.WriteFile(t.Context(), "notes/hello.md", []byte("hello"))
 		if err != nil {
 			t.Fatalf("expected put to succeed, got %v", err)
 		}
 
-		content, err := os.ReadFile(filepath.Join(dir, "articles", "hello.md"))
+		content, err := os.ReadFile(filepath.Join(dir, "notes", "hello.md"))
 		if err != nil || string(content) != "hello" {
 			t.Errorf("expected the object written to disk, got %q, %v", content, err)
 		}

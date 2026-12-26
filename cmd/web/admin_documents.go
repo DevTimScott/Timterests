@@ -36,7 +36,7 @@ type DocumentInfo struct {
 // DocTypes returns the content directories the admin dashboard lists. A function
 // rather than a package variable so callers cannot mutate the shared slice.
 func DocTypes() []string {
-	return []string{"articles", "projects", "reading-list", "letters"}
+	return []string{"notes", "projects", "reading-list", "letters"}
 }
 
 // AdminDocumentsParams holds the data passed to the admin documents template.

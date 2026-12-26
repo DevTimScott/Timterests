@@ -43,9 +43,9 @@ func TestListNotes(t *testing.T) {
 			t.Errorf("expected at least one note with tag 'tag1', got %d", len(notes))
 		}
 
-		for _, a := range notes {
-			if !slices.Contains(a.Tags, "tag1") {
-				t.Errorf("note %q does not have tag 'tag1'", a.Title)
+		for _, note := range notes {
+			if !slices.Contains(note.Tags, "tag1") {
+				t.Errorf("note %q does not have tag 'tag1'", note.Title)
 			}
 		}
 	})
@@ -80,7 +80,7 @@ func TestGetNote(t *testing.T) {
 	s := testSetup(t, ctx)
 
 	t.Run("retrieves note by key and id", func(t *testing.T) {
-		note, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 1)
+		note, err := service.GetNote(ctx, *s, "notes/test-note.yaml", 1)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -99,7 +99,7 @@ func TestGetNote(t *testing.T) {
 	})
 
 	t.Run("returns error for non-existent key", func(t *testing.T) {
-		_, err := service.GetNote(ctx, *s, "articles/does-not-exist.yaml", 0)
+		_, err := service.GetNote(ctx, *s, "notes/does-not-exist.yaml", 0)
 		if err == nil {
 			t.Error("expected error for non-existent file, got nil")
 		}

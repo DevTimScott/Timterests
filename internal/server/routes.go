@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -79,8 +78,6 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /notes/{slug}", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.GetNoteHandler(w, r, *s.Storage, r.PathValue("slug"))
 	}))
-	mux.Handle("GET /articles", http.RedirectHandler("/notes", http.StatusMovedPermanently))
-	mux.HandleFunc("GET /articles/{slug}", redirectToNote)
 	mux.Handle("GET /rss.xml", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.RSSHandler(w, r, *s.Storage)
 	}))
@@ -154,11 +151,6 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	}))
 }
 
-// redirectToNote permanently forwards a note's old /articles link to its /notes page.
-func redirectToNote(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/notes/"+url.PathEscape(r.PathValue("slug")), http.StatusMovedPermanently)
-}
-
 // writerPage reads the writer's document type, list position and key, then renders it.
 func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
@@ -170,7 +162,7 @@ func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
 
 	docType := r.FormValue("document-type")
 	if docType == "" {
-		docType = "articles"
+		docType = "notes"
 	}
 
 	var typeID int

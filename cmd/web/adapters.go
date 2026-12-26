@@ -6,15 +6,15 @@ import (
 )
 
 // NoteCard converts a model.Note to a Card component for display in lists.
-func NoteCard(a model.Note) components.Card {
+func NoteCard(note model.Note) components.Card {
 	return components.Card{
-		Title:     a.Title,
-		Subtitle:  a.Subtitle,
-		Date:      a.Date,
-		Preview:   a.Preview,
+		Title:     note.Title,
+		Subtitle:  note.Subtitle,
+		Date:      note.Date,
+		Preview:   note.Preview,
 		ImagePath: "",
-		Get:       "/notes/" + a.Slug(),
-		Tags:      a.Tags,
+		Get:       "/notes/" + note.Slug(),
+		Tags:      note.Tags,
 	}
 }
 
