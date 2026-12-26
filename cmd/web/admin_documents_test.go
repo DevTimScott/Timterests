@@ -409,14 +409,14 @@ func TestAdminDocumentsFilters(t *testing.T) {
 	}
 
 	t.Run("type filter returns only that type", func(t *testing.T) {
-		types := rowsFor(t, "?type=articles")
+		types := rowsFor(t, "?type=notes")
 
 		if len(types) == 0 {
 			t.Fatal("expected at least one note")
 		}
 
 		for _, got := range types {
-			if got != "articles" {
+			if got != "notes" {
 				t.Errorf("expected only notes, got %q", got)
 			}
 		}
@@ -447,9 +447,9 @@ func TestAdminDocumentsFilters(t *testing.T) {
 	})
 
 	t.Run("filters survive sorting links", func(t *testing.T) {
-		types := rowsFor(t, "?type=articles&sort=modified&dir=desc")
+		types := rowsFor(t, "?type=notes&sort=modified&dir=desc")
 		for _, got := range types {
-			if got != "articles" {
+			if got != "notes" {
 				t.Errorf("expected filter to persist through sorting, got %q", got)
 			}
 		}

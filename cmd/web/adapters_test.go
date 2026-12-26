@@ -14,49 +14,49 @@ func TestNoteAdapters(t *testing.T) {
 	s := testSetup(t, ctx)
 
 	t.Run("NoteCard preserves all fields", func(t *testing.T) {
-		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 1)
+		note, err := service.GetNote(ctx, *s, "notes/test-note.yaml", 1)
 		if err != nil {
 			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
-		card := web.NoteCard(*ma)
+		card := web.NoteCard(*note)
 
-		if card.Title != ma.Title {
-			t.Errorf("Title mismatch: got %q, want %q", card.Title, ma.Title)
+		if card.Title != note.Title {
+			t.Errorf("Title mismatch: got %q, want %q", card.Title, note.Title)
 		}
 
-		if card.Subtitle != ma.Subtitle {
-			t.Errorf("Subtitle mismatch: got %q, want %q", card.Subtitle, ma.Subtitle)
+		if card.Subtitle != note.Subtitle {
+			t.Errorf("Subtitle mismatch: got %q, want %q", card.Subtitle, note.Subtitle)
 		}
 
-		if card.Date != ma.Date {
-			t.Errorf("Date mismatch: got %q, want %q", card.Date, ma.Date)
+		if card.Date != note.Date {
+			t.Errorf("Date mismatch: got %q, want %q", card.Date, note.Date)
 		}
 	})
 
 	t.Run("NoteCard from slice preserves length", func(t *testing.T) {
-		mas, err := service.ListNotes(ctx, *s, "all")
+		notes, err := service.ListNotes(ctx, *s, "all")
 		if err != nil {
 			t.Fatalf("service.ListNotes failed: %v", err)
 		}
 
-		cards := make([]any, len(mas))
-		for i, a := range mas {
-			cards[i] = web.NoteCard(a)
+		cards := make([]any, len(notes))
+		for i, note := range notes {
+			cards[i] = web.NoteCard(note)
 		}
 
-		if len(cards) != len(mas) {
-			t.Errorf("length mismatch: got %d, want %d", len(cards), len(mas))
+		if len(cards) != len(notes) {
+			t.Errorf("length mismatch: got %d, want %d", len(cards), len(notes))
 		}
 	})
 
 	t.Run("NoteCard produces correct URL", func(t *testing.T) {
-		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 5)
+		note, err := service.GetNote(ctx, *s, "notes/test-note.yaml", 5)
 		if err != nil {
 			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
-		card := web.NoteCard(*ma)
+		card := web.NoteCard(*note)
 
 		expectedURL := "/notes/test-note"
 		if card.Get != expectedURL {
@@ -67,8 +67,8 @@ func TestNoteAdapters(t *testing.T) {
 			t.Errorf("note card should have no ImagePath, got %q", card.ImagePath)
 		}
 
-		if card.Date != ma.Date {
-			t.Errorf("card date: got %q, want %q", card.Date, ma.Date)
+		if card.Date != note.Date {
+			t.Errorf("card date: got %q, want %q", card.Date, note.Date)
 		}
 	})
 }

@@ -21,7 +21,7 @@ func seedDocument(t *testing.T, slug string) (*storage.Storage, string) {
 	t.Helper()
 
 	base := t.TempDir()
-	dir := filepath.Join(base, "articles")
+	dir := filepath.Join(base, "notes")
 
 	err := os.MkdirAll(dir, 0750)
 	if err != nil {
@@ -70,13 +70,13 @@ func TestDeleteDocumentHandler(t *testing.T) {
 	t.Run("removes both the yaml and md halves", func(t *testing.T) {
 		s, base := seedDocument(t, "doomed")
 
-		req := deleteRequest(t, "articles/doomed.yaml")
+		req := deleteRequest(t, "notes/doomed.yaml")
 		addAuthCookie(req)
 
 		web.DeleteDocumentHandler(httptest.NewRecorder(), req, *s, a)
 
 		for _, ext := range []string{".yaml", ".md"} {
-			path := filepath.Join(base, "articles", "doomed"+ext)
+			path := filepath.Join(base, "notes", "doomed"+ext)
 
 			_, err := os.Stat(path)
 			if !os.IsNotExist(err) {
@@ -89,14 +89,14 @@ func TestDeleteDocumentHandler(t *testing.T) {
 		s, base := seedDocument(t, "protected")
 
 		rec := httptest.NewRecorder()
-		web.DeleteDocumentHandler(rec, deleteRequest(t, "articles/protected.yaml"), *s, a)
+		web.DeleteDocumentHandler(rec, deleteRequest(t, "notes/protected.yaml"), *s, a)
 
 		if rec.Code != http.StatusSeeOther {
 			t.Errorf("expected redirect, got %d", rec.Code)
 		}
 
 		requireExists(t,
-			filepath.Join(base, "articles", "protected.yaml"),
+			filepath.Join(base, "notes", "protected.yaml"),
 			"an unauthenticated request must not delete anything",
 		)
 	})
@@ -107,8 +107,8 @@ func TestDeleteDocumentHandler(t *testing.T) {
 		for _, key := range []string{
 			"../../etc/passwd",
 			"secrets/thing.yaml",
-			"articles/nested/deep.yaml",
-			"articles/notyaml.txt",
+			"notes/nested/deep.yaml",
+			"notes/notyaml.txt",
 			"",
 		} {
 			s, base := seedDocument(t, "bystander")
@@ -124,7 +124,7 @@ func TestDeleteDocumentHandler(t *testing.T) {
 			}
 
 			requireExists(t,
-				filepath.Join(base, "articles", "bystander.yaml"),
+				filepath.Join(base, "notes", "bystander.yaml"),
 				"key "+key+" deleted an unrelated document",
 			)
 		}
@@ -134,7 +134,7 @@ func TestDeleteDocumentHandler(t *testing.T) {
 // A half-written document — yaml present, md missing — must still be removable.
 func TestDeleteDocumentToleratesMissingHalf(t *testing.T) {
 	base := t.TempDir()
-	dir := filepath.Join(base, "articles")
+	dir := filepath.Join(base, "notes")
 
 	err := os.MkdirAll(dir, 0750)
 	if err != nil {
@@ -150,7 +150,7 @@ func TestDeleteDocumentToleratesMissingHalf(t *testing.T) {
 
 	s := storagetest.New(t, base)
 
-	err = s.DeleteDocument(context.Background(), "articles/orphan.yaml")
+	err = s.DeleteDocument(context.Background(), "notes/orphan.yaml")
 	if err != nil {
 		t.Fatalf("expected a missing body file to be tolerated, got %v", err)
 	}

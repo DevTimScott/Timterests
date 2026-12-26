@@ -7,21 +7,21 @@ import (
 	"timterests/internal/storage"
 )
 
-func noteDescription(a model.Note) string {
-	if a.Subtitle != "" {
-		return a.Subtitle
+func noteDescription(note model.Note) string {
+	if note.Subtitle != "" {
+		return note.Subtitle
 	}
 
-	return a.Preview
+	return note.Preview
 }
 
-func buildNoteJSONLD(a model.Note) string {
+func buildNoteJSONLD(note model.Note) string {
 	data := map[string]any{
 		"@context":      "https://schema.org",
-		"@type":         "Article",
-		"headline":      a.Title,
-		"description":   noteDescription(a),
-		"datePublished": a.Date,
+		"@type":         "BlogPosting",
+		"headline":      note.Title,
+		"description":   noteDescription(note),
+		"datePublished": note.Date,
 		"author": map[string]any{
 			"@type": "Person",
 			"name":  Site().AuthorName,

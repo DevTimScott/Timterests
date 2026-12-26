@@ -259,7 +259,7 @@ func TestNoteCardConversion(t *testing.T) {
 	s := testSetup(t, ctx)
 
 	t.Run("note to card conversion", func(t *testing.T) {
-		testNotePath := "articles/test-note.yaml"
+		testNotePath := "notes/test-note.yaml"
 
 		note, err := service.GetNote(ctx, *s, testNotePath, 1)
 		if err != nil {

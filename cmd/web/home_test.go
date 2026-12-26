@@ -47,7 +47,7 @@ func TestRecentNotes(t *testing.T) {
 			notes := make([]model.Note, count)
 			for i := range notes {
 				notes[i].Title = fmt.Sprintf("Note %d", i)
-				notes[i].S3Key = fmt.Sprintf("articles/note-%d.yaml", i)
+				notes[i].S3Key = fmt.Sprintf("notes/note-%d.yaml", i)
 			}
 
 			var buf bytes.Buffer

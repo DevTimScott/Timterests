@@ -7,30 +7,30 @@ import (
 
 func TestNoteValidate(t *testing.T) {
 	t.Run("valid note passes validation", func(t *testing.T) {
-		a := model.Note{
+		note := model.Note{
 			Document: model.Document{Title: "My Note"},
 			Date:     "2026-01-01",
 		}
 
-		err := a.Validate()
+		err := note.Validate()
 		if err != nil {
 			t.Errorf("expected no error, got: %v", err)
 		}
 	})
 
 	t.Run("missing title fails validation", func(t *testing.T) {
-		a := model.Note{Date: "2026-01-01"}
+		note := model.Note{Date: "2026-01-01"}
 
-		err := a.Validate()
+		err := note.Validate()
 		if err == nil {
 			t.Error("expected error for missing title, got nil")
 		}
 	})
 
 	t.Run("missing date fails validation", func(t *testing.T) {
-		a := model.Note{Document: model.Document{Title: "My Note"}}
+		note := model.Note{Document: model.Document{Title: "My Note"}}
 
-		err := a.Validate()
+		err := note.Validate()
 		if err == nil {
 			t.Error("expected error for missing date, got nil")
 		}
@@ -154,7 +154,7 @@ func TestReadingListValidate(t *testing.T) {
 
 func TestDocumentSlug(t *testing.T) {
 	for key, want := range map[string]string{
-		"articles/building-timterests-2026-03-01.yaml": "building-timterests-2026-03-01",
+		"notes/building-timterests-2026-03-01.yaml": "building-timterests-2026-03-01",
 		"reading-list/test-book.yaml":                  "test-book",
 	} {
 		d := model.Document{S3Key: key}

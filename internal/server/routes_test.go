@@ -222,20 +222,6 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 	}
 }
 
-func TestOldArticleLinksRedirect(t *testing.T) {
-	handler := newTestServer(t)
-
-	for path, want := range map[string]string{
-		"/articles":           "/notes",
-		"/articles/test-note": "/notes/test-note",
-	} {
-		rec := get(t, handler, path, nil)
-		if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != want {
-			t.Errorf("%s: got %d to %q, want 301 to %q", path, rec.Code, rec.Header().Get("Location"), want)
-		}
-	}
-}
-
 func TestPublicFileRoutes(t *testing.T) {
 	handler := newTestServer(t)
 
@@ -245,7 +231,7 @@ func TestPublicFileRoutes(t *testing.T) {
 	}{
 		{"/favicon.ico", http.StatusOK},
 		{"/storage/letters/", http.StatusNotFound},
-		{"/storage/articles/", http.StatusNotFound},
+		{"/storage/notes/", http.StatusNotFound},
 	}
 
 	for _, tc := range tests {

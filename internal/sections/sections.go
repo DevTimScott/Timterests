@@ -47,15 +47,6 @@ func (s Settings) IsPublic(name string) bool {
 	return s[name] == Public
 }
 
-// renameArticles reads the section's old name, articles, as notes until the settings are next saved.
-func (s Settings) renameArticles() {
-	if _, ok := s["notes"]; !ok && s["articles"] != "" {
-		s["notes"] = s["articles"]
-	}
-
-	delete(s, "articles")
-}
-
 type contextKey struct{}
 
 // WithSettings stores the request's settings so templates can read them.
@@ -111,8 +102,6 @@ func (st *Store) Get(ctx context.Context) Settings {
 	if loaded == nil {
 		loaded = Settings{}
 	}
-
-	loaded.renameArticles()
 
 	st.settings = loaded
 	st.loadedAt = time.Now()
