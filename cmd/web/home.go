@@ -16,13 +16,13 @@ func HomeHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	visible := sections.FromContext(r.Context())
 
 	var (
-		articles []model.Article
+		articles []model.Note
 		projects []model.Project
 		err      error
 	)
 
 	if visible.IsPublic("articles") {
-		articles, err = service.ListArticles(r.Context(), s, "all")
+		articles, err = service.ListNotes(r.Context(), s, "all")
 		if err != nil {
 			HandleError(w, r, apperrors.StorageFailed(err), "HomeHandler", "listArticles")
 

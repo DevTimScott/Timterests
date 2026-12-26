@@ -122,10 +122,10 @@ func TestArticleRendering(t *testing.T) {
 	s := testSetup(t, context.Background())
 
 	t.Run("render article page", func(t *testing.T) {
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles/test-article", nil)
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/articles/test-note", nil)
 		rec := httptest.NewRecorder()
 
-		web.GetArticleHandler(rec, req, *s, "test-article")
+		web.GetArticleHandler(rec, req, *s, "test-note")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -259,9 +259,9 @@ func TestArticleCardConversion(t *testing.T) {
 	s := testSetup(t, ctx)
 
 	t.Run("article to card conversion", func(t *testing.T) {
-		testArticlePath := "articles/test-article.yaml"
+		testArticlePath := "articles/test-note.yaml"
 
-		article, err := service.GetArticle(ctx, *s, testArticlePath, 1)
+		article, err := service.GetNote(ctx, *s, testArticlePath, 1)
 		if err != nil {
 			t.Fatalf("failed to get article: %v", err)
 		}
@@ -276,8 +276,8 @@ func TestArticleCardConversion(t *testing.T) {
 			t.Errorf("expected card subtitle %q, got %q", article.Subtitle, card.Subtitle)
 		}
 
-		if card.Get != "/articles/test-article" {
-			t.Errorf("expected card get URL '/articles/test-article', got %q", card.Get)
+		if card.Get != "/articles/test-note" {
+			t.Errorf("expected card get URL '/articles/test-note', got %q", card.Get)
 		}
 	})
 }

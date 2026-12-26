@@ -5,10 +5,10 @@ import (
 	"timterests/internal/model"
 )
 
-func TestArticleValidate(t *testing.T) {
-	t.Run("valid article passes validation", func(t *testing.T) {
-		a := model.Article{
-			Document: model.Document{Title: "My Article"},
+func TestNoteValidate(t *testing.T) {
+	t.Run("valid note passes validation", func(t *testing.T) {
+		a := model.Note{
+			Document: model.Document{Title: "My Note"},
 			Date:     "2026-01-01",
 		}
 
@@ -19,7 +19,7 @@ func TestArticleValidate(t *testing.T) {
 	})
 
 	t.Run("missing title fails validation", func(t *testing.T) {
-		a := model.Article{Date: "2026-01-01"}
+		a := model.Note{Date: "2026-01-01"}
 
 		err := a.Validate()
 		if err == nil {
@@ -28,7 +28,7 @@ func TestArticleValidate(t *testing.T) {
 	})
 
 	t.Run("missing date fails validation", func(t *testing.T) {
-		a := model.Article{Document: model.Document{Title: "My Article"}}
+		a := model.Note{Document: model.Document{Title: "My Note"}}
 
 		err := a.Validate()
 		if err == nil {

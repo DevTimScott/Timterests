@@ -5,8 +5,8 @@ import (
 	"timterests/internal/model"
 )
 
-// ArticleCard converts a model.Article to a Card component for display in lists.
-func ArticleCard(a model.Article) components.Card {
+// ArticleCard converts a model.Note to a Card component for display in lists.
+func ArticleCard(a model.Note) components.Card {
 	return components.Card{
 		Title:     a.Title,
 		Subtitle:  a.Subtitle,

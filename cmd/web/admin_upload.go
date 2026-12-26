@@ -208,7 +208,7 @@ func validateDocumentYAML(content []byte, docType string) error {
 func emptyDocument(docType string) any {
 	switch docType {
 	case "articles":
-		return &model.Article{}
+		return &model.Note{}
 	case "projects":
 		return &model.Project{}
 	case "reading-list":

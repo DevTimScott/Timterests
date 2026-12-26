@@ -5,13 +5,13 @@ import (
 	"timterests/internal/sections"
 )
 
-templ HomeForm(articles []model.Article, projects []model.Project) {
+templ HomeForm(articles []model.Note, projects []model.Project) {
 	@Base("home") {
 		@HomeContent(articles, projects)
 	}
 }
 
-templ HomeContent(articles []model.Article, projects []model.Project) {
+templ HomeContent(articles []model.Note, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
 		if sections.FromContext(ctx).IsPublic("articles") {
@@ -38,7 +38,7 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 	</div>
 }
 
-templ RecentArticles(articles []model.Article) {
+templ RecentArticles(articles []model.Note) {
 	<section class="home-section" aria-labelledby="latest-heading">
 		@HomeSectionHeader("latest-heading", "Latest notes", "/articles", "All notes")
 		if len(articles) > 0 {

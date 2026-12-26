@@ -29,9 +29,9 @@ func TestPageRoutesIgnoreHXRequest(t *testing.T) {
 		},
 		{
 			name: "article detail",
-			path: "/articles/test-article",
+			path: "/articles/test-note",
 			handler: func(rec *httptest.ResponseRecorder, req *http.Request) {
-				web.GetArticleHandler(rec, req, *s, "test-article")
+				web.GetArticleHandler(rec, req, *s, "test-note")
 			},
 		},
 		{

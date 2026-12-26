@@ -70,14 +70,14 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 	}
 
 	var (
-		articles []model.Article
+		articles []model.Note
 		projects []model.Project
 		books    []model.ReadingList
 		err      error
 	)
 
 	if visible.IsPublic("articles") {
-		articles, err = service.ListArticles(r.Context(), s, "all")
+		articles, err = service.ListNotes(r.Context(), s, "all")
 		if err != nil {
 			log.Printf("SitemapHandler: failed to list articles: %v", err)
 		}
