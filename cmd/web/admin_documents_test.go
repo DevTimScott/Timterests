@@ -136,7 +136,7 @@ func TestAdminDocumentsPageHandler(t *testing.T) {
 		})
 
 		// Search for a query that matches a subset of documents
-		const query = "test-article"
+		const query = "test-note"
 
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/documents?q="+query, nil)
 		rec := httptest.NewRecorder()

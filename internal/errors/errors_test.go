@@ -153,15 +153,15 @@ func TestSeverityConstructors(t *testing.T) {
 func TestLogError(t *testing.T) {
 	t.Run("logs error with handler context", func(t *testing.T) {
 		err := apperrors.NotFound(errors.New("missing item"))
-		err = err.WithHandler("ArticleHandler", "getArticle")
+		err = err.WithHandler("NoteHandler", "getNote")
 
 		output := captureLogOutput(func() { apperrors.LogError(err) })
 
 		for _, want := range []string{
 			"[WARNING]",
 			"NOT_FOUND",
-			"handler=ArticleHandler",
-			"action=getArticle",
+			"handler=NoteHandler",
+			"action=getNote",
 			"missing item",
 		} {
 			if !strings.Contains(output, want) {

@@ -15,7 +15,7 @@ import (
 func ArticlesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
 	var tags []string
 
-	articles, err := service.ListArticles(r.Context(), s, currentTag)
+	articles, err := service.ListNotes(r.Context(), s, currentTag)
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "ArticlesPageHandler", "listArticles")
 
@@ -35,7 +35,7 @@ func ArticlesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Stora
 
 // ArticlesListHandler renders just the article list, for the page's filter controls.
 func ArticlesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
-	articles, err := service.ListArticles(r.Context(), s, currentTag)
+	articles, err := service.ListNotes(r.Context(), s, currentTag)
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "ArticlesListHandler", "listArticles")
 
@@ -49,7 +49,7 @@ func ArticlesListHandler(w http.ResponseWriter, r *http.Request, s storage.Stora
 }
 
 func GetArticleHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, slug string) {
-	articles, err := service.ListArticles(r.Context(), s, "all")
+	articles, err := service.ListNotes(r.Context(), s, "all")
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "GetArticleHandler", "listArticles")
 
@@ -86,5 +86,5 @@ func GetArticleHandler(w http.ResponseWriter, r *http.Request, s storage.Storage
 }
 
 func FormatDateForFilename(dateStr string) string {
-	return service.FormatArticleDateForFilename(dateStr)
+	return service.FormatNoteDateForFilename(dateStr)
 }

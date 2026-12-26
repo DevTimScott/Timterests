@@ -1,6 +1,6 @@
-# Test Article
+# Test Note
 
-## This is a test article.
+## This is a test note.
 
 This is body text.
 

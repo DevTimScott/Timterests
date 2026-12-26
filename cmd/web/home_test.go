@@ -44,7 +44,7 @@ func TestRecentArticles(t *testing.T) {
 		t.Run(fmt.Sprintf("%d notes", notes), func(t *testing.T) {
 			t.Parallel()
 
-			articles := make([]model.Article, notes)
+			articles := make([]model.Note, notes)
 			for i := range articles {
 				articles[i].Title = fmt.Sprintf("Note %d", i)
 				articles[i].S3Key = fmt.Sprintf("articles/note-%d.yaml", i)

@@ -81,7 +81,7 @@ func TestHiddenSectionIs404AndNeverStored(t *testing.T) {
 	handler := newServerWithSettings(t, "articles: admin\n")
 	cookie := adminCookie(t)
 
-	for _, path := range []string{"/articles", "/articles/list", "/articles/test-article", "/rss.xml", "/letters"} {
+	for _, path := range []string{"/articles", "/articles/list", "/articles/test-note", "/rss.xml", "/letters"} {
 		t.Run(path, func(t *testing.T) {
 			rec := get(t, handler, path, nil)
 			if rec.Code != http.StatusNotFound {

@@ -14,9 +14,9 @@ func TestArticleAdapters(t *testing.T) {
 	s := testSetup(t, ctx)
 
 	t.Run("ArticleCard preserves all fields", func(t *testing.T) {
-		ma, err := service.GetArticle(ctx, *s, "articles/test-article.yaml", 1)
+		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 1)
 		if err != nil {
-			t.Fatalf("service.GetArticle failed: %v", err)
+			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
 		card := web.ArticleCard(*ma)
@@ -35,9 +35,9 @@ func TestArticleAdapters(t *testing.T) {
 	})
 
 	t.Run("ArticleCard from slice preserves length", func(t *testing.T) {
-		mas, err := service.ListArticles(ctx, *s, "all")
+		mas, err := service.ListNotes(ctx, *s, "all")
 		if err != nil {
-			t.Fatalf("service.ListArticles failed: %v", err)
+			t.Fatalf("service.ListNotes failed: %v", err)
 		}
 
 		cards := make([]any, len(mas))
@@ -51,14 +51,14 @@ func TestArticleAdapters(t *testing.T) {
 	})
 
 	t.Run("ArticleCard produces correct URL", func(t *testing.T) {
-		ma, err := service.GetArticle(ctx, *s, "articles/test-article.yaml", 5)
+		ma, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 5)
 		if err != nil {
-			t.Fatalf("service.GetArticle failed: %v", err)
+			t.Fatalf("service.GetNote failed: %v", err)
 		}
 
 		card := web.ArticleCard(*ma)
 
-		expectedURL := "/articles/test-article"
+		expectedURL := "/articles/test-note"
 		if card.Get != expectedURL {
 			t.Errorf("card URL: got %q, want %q", card.Get, expectedURL)
 		}

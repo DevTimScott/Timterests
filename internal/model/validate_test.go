@@ -13,7 +13,7 @@ func TestValidateRequired(t *testing.T) {
 	t.Run("reports a field missing on the embedded Document", func(t *testing.T) {
 		t.Parallel()
 
-		err := model.ValidateRequired(&model.Article{Date: "2026-01-01"})
+		err := model.ValidateRequired(&model.Note{Date: "2026-01-01"})
 		if err == nil {
 			t.Fatal("expected an error for a missing title")
 		}
@@ -26,7 +26,7 @@ func TestValidateRequired(t *testing.T) {
 	t.Run("names every missing field, not just the first", func(t *testing.T) {
 		t.Parallel()
 
-		err := model.ValidateRequired(&model.Article{})
+		err := model.ValidateRequired(&model.Note{})
 		if err == nil {
 			t.Fatal("expected an error")
 		}
@@ -56,7 +56,7 @@ func TestValidateRequired(t *testing.T) {
 		t.Parallel()
 
 		complete := []any{
-			&model.Article{Document: model.Document{Title: "t"}, Date: "2026-01-01"},
+			&model.Note{Document: model.Document{Title: "t"}, Date: "2026-01-01"},
 			&model.Letter{Document: model.Document{Title: "t"}, Date: "2026-01-01"},
 			&model.Project{Document: model.Document{Title: "t"}},
 			&model.ReadingList{Document: model.Document{Title: "t"}, Author: "a"},
@@ -90,7 +90,7 @@ func TestValidateRequired(t *testing.T) {
 	t.Run("tolerates nil and non-structs", func(t *testing.T) {
 		t.Parallel()
 
-		for _, value := range []any{nil, (*model.Article)(nil), "a string", 42} {
+		for _, value := range []any{nil, (*model.Note)(nil), "a string", 42} {
 			err := model.ValidateRequired(value)
 			if err != nil {
 				t.Errorf("expected %v to be tolerated, got %v", value, err)

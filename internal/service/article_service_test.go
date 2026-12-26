@@ -7,126 +7,126 @@ import (
 	"timterests/internal/service"
 )
 
-func TestListArticles(t *testing.T) {
+func TestListNotes(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)
 
-	t.Run("returns all articles when tag is empty", func(t *testing.T) {
-		articles, err := service.ListArticles(ctx, *s, "")
+	t.Run("returns all notes when tag is empty", func(t *testing.T) {
+		notes, err := service.ListNotes(ctx, *s, "")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if len(articles) < 1 {
-			t.Errorf("expected at least one article, got %d", len(articles))
+		if len(notes) < 1 {
+			t.Errorf("expected at least one note, got %d", len(notes))
 		}
 	})
 
-	t.Run("returns all articles when tag is 'all'", func(t *testing.T) {
-		articles, err := service.ListArticles(ctx, *s, "all")
+	t.Run("returns all notes when tag is 'all'", func(t *testing.T) {
+		notes, err := service.ListNotes(ctx, *s, "all")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if len(articles) < 1 {
-			t.Errorf("expected at least one article with tag 'all', got %d", len(articles))
+		if len(notes) < 1 {
+			t.Errorf("expected at least one note with tag 'all', got %d", len(notes))
 		}
 	})
 
-	t.Run("filters articles by tag", func(t *testing.T) {
-		articles, err := service.ListArticles(ctx, *s, "tag1")
+	t.Run("filters notes by tag", func(t *testing.T) {
+		notes, err := service.ListNotes(ctx, *s, "tag1")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if len(articles) < 1 {
-			t.Errorf("expected at least one article with tag 'tag1', got %d", len(articles))
+		if len(notes) < 1 {
+			t.Errorf("expected at least one note with tag 'tag1', got %d", len(notes))
 		}
 
-		for _, a := range articles {
+		for _, a := range notes {
 			if !slices.Contains(a.Tags, "tag1") {
-				t.Errorf("article %q does not have tag 'tag1'", a.Title)
+				t.Errorf("note %q does not have tag 'tag1'", a.Title)
 			}
 		}
 	})
 
 	t.Run("returns empty slice for non-existent tag", func(t *testing.T) {
-		articles, err := service.ListArticles(ctx, *s, "does-not-exist")
+		notes, err := service.ListNotes(ctx, *s, "does-not-exist")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if len(articles) != 0 {
-			t.Errorf("expected zero articles for non-existent tag, got %d", len(articles))
+		if len(notes) != 0 {
+			t.Errorf("expected zero notes for non-existent tag, got %d", len(notes))
 		}
 	})
 
-	t.Run("articles are sorted by date descending", func(t *testing.T) {
-		articles, err := service.ListArticles(ctx, *s, "all")
+	t.Run("notes are sorted by date descending", func(t *testing.T) {
+		notes, err := service.ListNotes(ctx, *s, "all")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		for i := 1; i < len(articles); i++ {
-			if articles[i-1].Date < articles[i].Date {
-				t.Errorf("articles not sorted by date desc: %q comes before %q", articles[i-1].Date, articles[i].Date)
+		for i := 1; i < len(notes); i++ {
+			if notes[i-1].Date < notes[i].Date {
+				t.Errorf("notes not sorted by date desc: %q comes before %q", notes[i-1].Date, notes[i].Date)
 			}
 		}
 	})
 }
 
-func TestGetArticle(t *testing.T) {
+func TestGetNote(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)
 
-	t.Run("retrieves article by key and id", func(t *testing.T) {
-		article, err := service.GetArticle(ctx, *s, "articles/test-article.yaml", 1)
+	t.Run("retrieves note by key and id", func(t *testing.T) {
+		note, err := service.GetNote(ctx, *s, "articles/test-note.yaml", 1)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if article.ID != "1" {
-			t.Errorf("expected ID '1', got %q", article.ID)
+		if note.ID != "1" {
+			t.Errorf("expected ID '1', got %q", note.ID)
 		}
 
-		if article.Title != "Test Article" {
-			t.Errorf("expected title 'Test Article', got %q", article.Title)
+		if note.Title != "Test Note" {
+			t.Errorf("expected title 'Test Note', got %q", note.Title)
 		}
 
-		if article.Date == "" {
+		if note.Date == "" {
 			t.Error("expected date to be populated, got empty string")
 		}
 	})
 
 	t.Run("returns error for non-existent key", func(t *testing.T) {
-		_, err := service.GetArticle(ctx, *s, "articles/does-not-exist.yaml", 0)
+		_, err := service.GetNote(ctx, *s, "articles/does-not-exist.yaml", 0)
 		if err == nil {
 			t.Error("expected error for non-existent file, got nil")
 		}
 	})
 }
 
-func TestGetLatestArticle(t *testing.T) {
+func TestGetLatestNote(t *testing.T) {
 	ctx := context.Background()
 	s := testSetup(t, ctx)
 
-	t.Run("returns the most recent article", func(t *testing.T) {
-		article, err := service.GetLatestArticle(ctx, *s)
+	t.Run("returns the most recent note", func(t *testing.T) {
+		note, err := service.GetLatestNote(ctx, *s)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		if article.Title == "" {
-			t.Error("expected latest article title to be populated, got empty string")
+		if note.Title == "" {
+			t.Error("expected latest note title to be populated, got empty string")
 		}
 
-		if article.Date == "" {
-			t.Error("expected latest article date to be populated, got empty string")
+		if note.Date == "" {
+			t.Error("expected latest note date to be populated, got empty string")
 		}
 	})
 }
 
-func TestFormatArticleDateForFilename(t *testing.T) {
+func TestFormatNoteDateForFilename(t *testing.T) {
 	tests := []struct {
 		input    string
 		expected string
@@ -138,9 +138,9 @@ func TestFormatArticleDateForFilename(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.input, func(t *testing.T) {
-			got := service.FormatArticleDateForFilename(tc.input)
+			got := service.FormatNoteDateForFilename(tc.input)
 			if got != tc.expected {
-				t.Errorf("FormatArticleDateForFilename(%q) = %q, want %q", tc.input, got, tc.expected)
+				t.Errorf("FormatNoteDateForFilename(%q) = %q, want %q", tc.input, got, tc.expected)
 			}
 		})
 	}

@@ -42,7 +42,7 @@ func emptyFormData(docType string) WriterFormData {
 
 		return WriterFormData{Doc: doc.Document, DocType: "letters", Fields: LetterFormContent(&doc)}
 	default:
-		doc := model.Article{}
+		doc := model.Note{}
 
 		return WriterFormData{Doc: doc.Document, DocType: "articles", Fields: ArticleFormContent(&doc)}
 	}
@@ -210,7 +210,7 @@ func getTypeContentRaw(ctx context.Context, docType, key string, id int, s stora
 
 	switch docType {
 	case "articles":
-		c, err := loadRawDoc[model.Article](ctx, key, idStr, s)
+		c, err := loadRawDoc[model.Note](ctx, key, idStr, s)
 		if err != nil {
 			return WriterFormData{}, err
 		}
@@ -297,7 +297,7 @@ func generateSlug(formData map[string]any, docType string) (string, error) {
 			return "", errors.New("invalid date in form data")
 		}
 
-		articleDate = service.FormatArticleDateForFilename(articleDate)
+		articleDate = service.FormatNoteDateForFilename(articleDate)
 
 		return fmt.Sprintf("%s-%s", sanitizedTitle, articleDate), nil
 	}

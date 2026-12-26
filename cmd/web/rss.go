@@ -42,7 +42,7 @@ func RSSHandler(
 	site := Site()
 	baseURL := strings.TrimRight(site.URL, "/")
 
-	articles, err := service.ListArticles(r.Context(), s, "all")
+	articles, err := service.ListNotes(r.Context(), s, "all")
 	if err != nil {
 		log.Printf("RSSHandler: failed to list articles: %v", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)

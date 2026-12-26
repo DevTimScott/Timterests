@@ -95,7 +95,7 @@ func TestGetTags(t *testing.T) {
 	t.Run("get tags from embedded document struct", func(t *testing.T) {
 		t.Parallel()
 
-		article := model.Article{
+		note := model.Note{
 			Document: model.Document{
 				Tags: []string{"go", "web"},
 			},
@@ -104,7 +104,7 @@ func TestGetTags(t *testing.T) {
 
 		var tags []string
 
-		v := reflect.ValueOf(article)
+		v := reflect.ValueOf(note)
 		tags = storage.GetTags(v, tags)
 
 		if len(tags) != 2 || tags[0] != "go" || tags[1] != "web" {
