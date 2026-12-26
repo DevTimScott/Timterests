@@ -226,7 +226,7 @@ func TestProjectRepositoryRendering(t *testing.T) {
 
 		var buf bytes.Buffer
 
-		err := web.ProjectDisplay(dc, repository, "").Render(context.Background(), &buf)
+		err := web.ProjectDisplay(dc, repository, "", nil).Render(context.Background(), &buf)
 		if err != nil {
 			t.Fatalf("failed to render ProjectDisplay: %v", err)
 		}
@@ -242,7 +242,7 @@ func TestProjectRepositoryRendering(t *testing.T) {
 	t.Run("hides repository link when empty", func(t *testing.T) {
 		doc := renderDisplay(t, "")
 
-		if doc.Find("#project-container a").Length() > 0 {
+		if doc.Find("#project-container .detail-facts a").Length() > 0 {
 			t.Error("expected no repository link when repository is empty, but one was rendered")
 		}
 	})
@@ -250,7 +250,7 @@ func TestProjectRepositoryRendering(t *testing.T) {
 	t.Run("hides repository link when Private", func(t *testing.T) {
 		doc := renderDisplay(t, "Private")
 
-		if doc.Find("#project-container a").Length() > 0 {
+		if doc.Find("#project-container .detail-facts a").Length() > 0 {
 			t.Error("expected no repository link when repository is 'Private', but one was rendered")
 		}
 	})
@@ -259,7 +259,7 @@ func TestProjectRepositoryRendering(t *testing.T) {
 		repo := "https://github.com/test/repo"
 		doc := renderDisplay(t, repo)
 
-		link := doc.Find("#project-container a")
+		link := doc.Find("#project-container .detail-facts a")
 		if link.Length() == 0 {
 			t.Error("expected repository link to be rendered, but it was not")
 		}

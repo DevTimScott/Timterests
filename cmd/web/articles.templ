@@ -85,13 +85,32 @@ templ ArticlePage(article model.Article, dc model.DisplayContent) {
 		URL:         "/articles/" + article.Slug(),
 		JSONLD:      buildArticleJSONLD(article),
 	}) {
-		@ArticleDisplay(dc)
+		@ArticleDisplay(article, dc)
 	}
 }
 
-templ ArticleDisplay(dc model.DisplayContent) {
-	<div id="article-container">
-		<p class="card-date">{ storage.ReadingTime(dc.Body) }</p>
-		@templ.Raw(dc.Body)
-	</div>
+templ ArticleDisplay(article model.Article, dc model.DisplayContent) {
+	<article id="article-container" class="detail">
+		<div class="detail-main">
+			<div class="detail-body">
+				@templ.Raw(dc.Body)
+			</div>
+		</div>
+		<aside class="detail-aside" aria-label="Article details">
+			<dl class="detail-facts">
+				if article.Date != "" {
+					<div>
+						<dt>Published</dt>
+						<dd><time datetime={ article.Date }>{ article.Date }</time></dd>
+					</div>
+				}
+				<div>
+					<dt>Reading time</dt>
+					<dd class="reading-time">{ storage.ReadingTime(dc.Body) }</dd>
+				</div>
+			</dl>
+			@components.TagList(article.Tags)
+			<a href="/articles" class="detail-link">← All articles</a>
+		</aside>
+	</article>
 }

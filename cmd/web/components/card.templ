@@ -63,9 +63,14 @@ templ (c Card) renderDate() {
 }
 
 templ (c Card) renderTags() {
-	if len(c.Tags) > 0 {
+	@TagList(c.Tags)
+}
+
+// TagList renders tags as a labelled list, or nothing when there are none.
+templ TagList(tags []string) {
+	if len(tags) > 0 {
 		<ul class="tag-list" aria-label="Tags">
-			for _, tag := range c.Tags {
+			for _, tag := range tags {
 				<li class="card-tag">{ tag }</li>
 			}
 		</ul>
