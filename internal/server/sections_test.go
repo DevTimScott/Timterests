@@ -159,9 +159,9 @@ func TestMissingSettingsLeaveOnlyHome(t *testing.T) {
 }
 
 func TestSettingsForARemovedSectionAreIgnored(t *testing.T) {
-	handler := newServerWithSettings(t, "about: public\nnotes: public\n")
+	handler := newServerWithSettings(t, "retired: public\nnotes: public\n")
 
-	for path, want := range map[string]int{"/about": http.StatusNotFound, "/notes": http.StatusOK} {
+	for path, want := range map[string]int{"/retired": http.StatusNotFound, "/notes": http.StatusOK} {
 		if rec := get(t, handler, path, nil); rec.Code != want {
 			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
 		}
