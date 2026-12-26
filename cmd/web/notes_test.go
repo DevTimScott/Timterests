@@ -21,7 +21,7 @@ func TestNoteListRendering(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.NotesPageHandler(rec, req, *s, "all", "list")
+		web.NotesPageHandler(rec, req, *s, "all")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -47,7 +47,7 @@ func TestNoteListRendering(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.NotesListHandler(rec, req, *s, "all", "list")
+		web.NotesListHandler(rec, req, *s, "all")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -73,7 +73,7 @@ func TestNoteListRendering(t *testing.T) {
 		rec := httptest.NewRecorder()
 
 		tag := "tag1"
-		web.NotesPageHandler(rec, req, *s, tag, "list")
+		web.NotesPageHandler(rec, req, *s, tag)
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -101,7 +101,7 @@ func TestNoteListRendering(t *testing.T) {
 
 		// Enter a non-existent tag to get zero results back (filter all notes).
 		tag := "non-existent-tag"
-		web.NotesPageHandler(rec, req, *s, tag, "list")
+		web.NotesPageHandler(rec, req, *s, tag)
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -151,14 +151,12 @@ func TestNoteRendering(t *testing.T) {
 			t.Error("expected h2 element to be rendered, but it wasn't")
 		}
 
-		// Expect the reading time estimate to be present and formatted correctly.
-		readingTime := doc.Find("#note-container .reading-time").First().Text()
-		if readingTime == "" {
-			t.Error("expected reading time element to be rendered, but it wasn't")
-		}
-
-		if !strings.HasSuffix(readingTime, " min read") {
-			t.Errorf("expected reading time to match \"X min read\", got %q", readingTime)
+		// Expect the created and last updated dates to be shown separately.
+		facts := doc.Find("#note-container .detail-facts").Text()
+		for _, want := range []string{"Created2026-01-01", "Last updated2026-01-15"} {
+			if !strings.Contains(strings.Join(strings.Fields(facts), " "), want) {
+				t.Errorf("expected note details to contain %q, got %q", want, facts)
+			}
 		}
 	})
 }
@@ -200,58 +198,6 @@ func TestFormatDateForFilename(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestNotesGridDesign(t *testing.T) {
-	s := testSetup(t, context.Background())
-
-	t.Run("render notes with grid design", func(t *testing.T) {
-		t.Parallel()
-
-		req := httptest.NewRequestWithContext(
-			context.Background(), http.MethodGet, "/notes?design=grid", nil,
-		)
-		rec := httptest.NewRecorder()
-
-		web.NotesPageHandler(rec, req, *s, "all", "grid")
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected status 200, got %d", rec.Code)
-		}
-
-		doc, err := goquery.NewDocumentFromReader(rec.Body)
-		if err != nil {
-			t.Fatalf("failed to parse response: %v", err)
-		}
-
-		if doc.Find("li.grid-list-element").Length() == 0 {
-			t.Error("expected grid-list-element for grid design, but found none")
-		}
-	})
-
-	t.Run("render notes with links design", func(t *testing.T) {
-		t.Parallel()
-
-		req := httptest.NewRequestWithContext(
-			context.Background(), http.MethodGet, "/notes?design=links", nil,
-		)
-		rec := httptest.NewRecorder()
-
-		web.NotesPageHandler(rec, req, *s, "all", "links")
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected status 200, got %d", rec.Code)
-		}
-
-		doc, err := goquery.NewDocumentFromReader(rec.Body)
-		if err != nil {
-			t.Fatalf("failed to parse response: %v", err)
-		}
-
-		if doc.Find("a.link-item").Length() == 0 {
-			t.Error("expected link-item elements for links design, but found none")
-		}
-	})
 }
 
 func TestNoteCardConversion(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 )
 
 // NotesPageHandler renders the full notes page.
-func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
+func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag string) {
 	var tags []string
 
 	notes, err := service.ListNotes(r.Context(), s, currentTag)
@@ -27,14 +27,14 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 		tags = storage.GetTags(v, tags)
 	}
 
-	err = renderHTML(w, r, http.StatusOK, NotesListPage(notes, tags, design))
+	err = renderHTML(w, r, http.StatusOK, NotesListPage(notes, tags))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "NotesPageHandler", "render")
 	}
 }
 
 // NotesListHandler renders just the note list, for the page's filter controls.
-func NotesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
+func NotesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag string) {
 	notes, err := service.ListNotes(r.Context(), s, currentTag)
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "NotesListHandler", "listNotes")
@@ -42,7 +42,7 @@ func NotesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 		return
 	}
 
-	err = renderHTML(w, r, http.StatusOK, NotesList(notes, design))
+	err = renderHTML(w, r, http.StatusOK, NotesList(notes))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "NotesListHandler", "render")
 	}

@@ -70,10 +70,10 @@ func (s *Server) registerHomeRoutes(mux *http.ServeMux) {
 // registerSectionRoutes serves each section's pages behind its visibility setting.
 func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /notes", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
-		web.NotesPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
+		web.NotesPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"))
 	}))
 	mux.Handle("GET /notes/list", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
-		web.NotesListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
+		web.NotesListHandler(w, r, *s.Storage, r.URL.Query().Get("tag"))
 	}))
 	mux.Handle("GET /notes/{slug}", s.section("notes", func(w http.ResponseWriter, r *http.Request) {
 		web.GetNoteHandler(w, r, *s.Storage, r.PathValue("slug"))

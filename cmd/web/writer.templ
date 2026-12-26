@@ -68,8 +68,12 @@ templ DocumentTypeComponent(doctype string) {
 
 templ NoteFormContent(note *model.Note) {
     <div class="form-field">
-        <label class="form-label" for="date">Date:</label>
+        <label class="form-label" for="date">Created:</label>
         <input class="form-input" type="date" id="date" name="date" value={note.Date} required>
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="updated">Last Updated:</label>
+        <input class="form-input" type="date" id="updated" name="updated" value={lastUpdated(note)}>
     </div>
     <div class="form-field">
         <label class="form-label" for="tags">Tags:</label>

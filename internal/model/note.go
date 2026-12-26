@@ -4,7 +4,8 @@ package model
 type Note struct {
 	Document `yaml:",inline"`
 
-	Date string `validate:"required" yaml:"date"`
+	Date    string `validate:"required" yaml:"date"`
+	Updated string `yaml:"updated"`
 }
 
 // Validate checks that the Note has the required fields populated.

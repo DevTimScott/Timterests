@@ -97,7 +97,7 @@ func TestMetaTagsRendered(t *testing.T) {
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 	rec := httptest.NewRecorder()
 
-	web.NotesPageHandler(rec, req, *s, "", "")
+	web.NotesPageHandler(rec, req, *s, "")
 
 	body := rec.Body.String()
 
