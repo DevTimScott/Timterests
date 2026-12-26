@@ -65,7 +65,7 @@ templ NotesList(years []NotesYear) {
 	}
 }
 
-templ NotePage(note model.Note, dc model.DisplayContent, project model.Project) {
+templ NotePage(note model.Note, dc model.DisplayContent, project model.Project, older, newer model.Note) {
 	@Base("notes", MetaProps{
 		Description: noteDescription(note),
 		PageType:    "article",
@@ -73,16 +73,37 @@ templ NotePage(note model.Note, dc model.DisplayContent, project model.Project) 
 		URL:         "/notes/" + note.Slug(),
 		JSONLD:      buildNoteJSONLD(note),
 	}) {
-		@NoteDisplay(note, dc, project)
+		@NoteDisplay(note, dc, project, older, newer)
 	}
 }
 
-templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Project) {
+// NoteNeighbours renders links to the notes written just before and after this one.
+templ NoteNeighbours(older, newer model.Note) {
+	if older.Title != "" || newer.Title != "" {
+		<nav class="note-neighbours" aria-label="Older and newer notes" hx-boost="true">
+			if older.Title != "" {
+				<a href={ templ.SafeURL("/notes/" + older.Slug()) } class="note-older" rel="prev">
+					<span class="note-neighbour-label">← Older</span>
+					{ older.Title }
+				</a>
+			}
+			if newer.Title != "" {
+				<a href={ templ.SafeURL("/notes/" + newer.Slug()) } class="note-newer" rel="next">
+					<span class="note-neighbour-label">Newer →</span>
+					{ newer.Title }
+				</a>
+			}
+		</nav>
+	}
+}
+
+templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Project, older, newer model.Note) {
 	<article id="note-container" class="detail note-detail">
 		<div class="detail-main">
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
 			</div>
+			@NoteNeighbours(older, newer)
 		</div>
 		<aside class="detail-aside" aria-label="Note details">
 			<dl class="detail-facts">
