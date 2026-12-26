@@ -29,7 +29,7 @@ templ ProjectsListPage(projects []model.Project, tags []string, design string) {
 }
 
 templ ProjectsList(projects []model.Project, design string) {
-	<ul id="page-list" class="page-list">
+	<ul id="page-list" class={ "page-list", templ.KV("card-grid", design != "grid" && design != "links") }>
 		if design == "grid" {
 			for i := 0; i < len(projects); i += 4 {
 				<li class="grid-list-element">

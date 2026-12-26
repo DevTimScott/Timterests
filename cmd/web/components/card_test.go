@@ -58,14 +58,18 @@ func TestLargeCard(t *testing.T) {
 		}
 	})
 
-	t.Run("omits image when ImagePath is empty", func(t *testing.T) {
+	t.Run("shows an empty tile when ImagePath is empty", func(t *testing.T) {
 		t.Parallel()
 
 		c := components.Card{Title: "No Image", Get: "/x"}
 		html := render(t, c.LargeCard())
 
-		if strings.Contains(html, "card-image") {
-			t.Error("expected no card-image when ImagePath is empty")
+		if !strings.Contains(html, "card-image-empty") {
+			t.Error("expected an empty image tile when ImagePath is empty")
+		}
+
+		if strings.Contains(html, "<img") {
+			t.Error("expected no img when ImagePath is empty")
 		}
 	})
 
