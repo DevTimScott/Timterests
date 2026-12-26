@@ -24,7 +24,7 @@ func TestPageRoutesIgnoreHXRequest(t *testing.T) {
 			name: "notes list",
 			path: "/notes",
 			handler: func(rec *httptest.ResponseRecorder, req *http.Request) {
-				web.NotesPageHandler(rec, req, *s, "all", "list")
+				web.NotesPageHandler(rec, req, *s, "all")
 			},
 		},
 		{

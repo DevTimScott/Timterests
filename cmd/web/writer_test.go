@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 	"timterests/cmd/web"
 	"timterests/internal/auth"
 	"timterests/internal/storage/storagetest"
@@ -87,6 +88,29 @@ func TestWriterPageHandler(t *testing.T) {
 
 		if doc.Find("#writer-form").Length() == 0 {
 			t.Error("expected writer-form element in partial")
+		}
+	})
+
+	t.Run("sets last updated to today only when editing", func(t *testing.T) {
+		s := testSetup(t, context.Background())
+		a, addAuthCookie := testAuthentication(t)
+
+		for key, want := range map[string]string{"": "", "notes/test-note.yaml": time.Now().Format(time.DateOnly)} {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/writer", nil)
+			rec := httptest.NewRecorder()
+
+			addAuthCookie(req)
+
+			web.WriterPageHandler(rec, req, *s, "notes", key, 1, a)
+
+			doc, err := goquery.NewDocumentFromReader(rec.Body)
+			if err != nil {
+				t.Fatalf("failed to parse response: %v", err)
+			}
+
+			if got := doc.Find("#updated").AttrOr("value", "missing"); got != want {
+				t.Errorf("key %q: last updated = %q, want %q", key, got, want)
+			}
 		}
 	})
 

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"timterests/cmd/web/components"
 	"timterests/internal/model"
-	"timterests/internal/storage"
 )
 
 func noteDescription(note model.Note) string {
@@ -36,43 +35,26 @@ func buildNoteJSONLD(note model.Note) string {
 	return string(b)
 }
 
-templ NotesListPage(notes []model.Note, tags []string, design string) {
+templ NotesListPage(notes []model.Note, tags []string) {
 	@Base("notes") {
 		<div id="notes-container">
 		    <div class="header-controls">
 				<h1 class="category-title">Notes</h1>
 				<div>
 					@components.FilterTags("/notes/list", tags)
-                    @components.FilterDesign("/notes/list", design)
 				</div>
 			</div>
-			@NotesList(notes, design)
+			@NotesList(notes)
 		</div>
 	}
 }
 
-templ NotesList(notes []model.Note, design string) {
+templ NotesList(notes []model.Note) {
     <ul id="page-list" class="page-list">
-		if design == "grid" {
-			for i := 0; i < len(notes); i += 4 {
-				<li class="grid-list-element">
-					for j := i; j < i+4 && j < len(notes); j++ {
-                        @NoteCard(notes[j]).MiniCard()
-                    }
-				</li>
-			}
-		} else if design == "links" {
-            for _, note := range notes {
-                <li>
-                    @NoteCard(note).LinkCard()
-                </li>
-            }
-        } else {
-			for _, note := range notes {
-				<li>
-                    @NoteCard(note).LargeCard()
-				</li>
-			}
+		for _, note := range notes {
+			<li>
+				@NoteCard(note).LargeCard()
+			</li>
 		}
     </ul>
 }
@@ -90,7 +72,7 @@ templ NotePage(note model.Note, dc model.DisplayContent) {
 }
 
 templ NoteDisplay(note model.Note, dc model.DisplayContent) {
-	<article id="note-container" class="detail">
+	<article id="note-container" class="detail note-detail">
 		<div class="detail-main">
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
@@ -100,14 +82,16 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent) {
 			<dl class="detail-facts">
 				if note.Date != "" {
 					<div>
-						<dt>Published</dt>
+						<dt>Created</dt>
 						<dd><time datetime={ note.Date }>{ note.Date }</time></dd>
 					</div>
 				}
-				<div>
-					<dt>Reading time</dt>
-					<dd class="reading-time">{ storage.ReadingTime(dc.Body) }</dd>
-				</div>
+				if note.Updated != "" && note.Updated != note.Date {
+					<div>
+						<dt>Last updated</dt>
+						<dd><time datetime={ note.Updated }>{ note.Updated }</time></dd>
+					</div>
+				}
 			</dl>
 			@components.TagList(note.Tags)
 			<a href="/notes" class="detail-link">← All notes</a>

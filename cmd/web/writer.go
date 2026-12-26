@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
@@ -46,6 +47,15 @@ func emptyFormData(docType string) WriterFormData {
 
 		return WriterFormData{Doc: doc.Document, DocType: "notes", Fields: NoteFormContent(&doc)}
 	}
+}
+
+// lastUpdated returns today's date for a note being edited, or nothing for a new one.
+func lastUpdated(note *model.Note) string {
+	if note.Date == "" {
+		return ""
+	}
+
+	return time.Now().Format(time.DateOnly)
 }
 
 func WriterPageHandler(
