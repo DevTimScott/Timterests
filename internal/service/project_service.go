@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log"
@@ -12,7 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 )
 
-// ListProjects retrieves all projects from storage, optionally filtering by tag.
+// ListProjects retrieves all projects from storage, newest start date first and then by title,
+// optionally filtering by tag.
 // Pass tag="" or tag="all" to retrieve all projects.
 func ListProjects(ctx context.Context, s storage.Storage, tag string) ([]model.Project, error) {
 	var projects []model.Project
@@ -60,6 +62,13 @@ func ListProjects(ctx context.Context, s storage.Storage, tag string) ([]model.P
 			projects = append(projects, *project)
 		}
 	}
+
+	slices.SortFunc(projects, func(a, b model.Project) int {
+		return cmp.Or(
+			strings.Compare(b.StartDate, a.StartDate),
+			strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)),
+		)
+	})
 
 	return projects, nil
 }

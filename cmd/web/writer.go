@@ -7,7 +7,6 @@ import (
 	"log"
 	"net/http"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -128,29 +127,14 @@ func WriteDocumentHandler(w http.ResponseWriter, r *http.Request, s storage.Stor
 		return
 	}
 
-	slug, err := generateSlug(formData, docType)
+	yamlKey, err := documentKey(formData, docType)
 	if err != nil {
-		HandleError(w, r, apperrors.BadRequest(err), "WriteDocumentHandler", "generateSlug")
+		HandleError(w, r, apperrors.BadRequest(err), "WriteDocumentHandler", "documentKey")
 
 		return
 	}
 
-	if !slices.Contains(DocTypes(), docType) {
-		HandleError(w, r,
-			apperrors.BadRequest(fmt.Errorf("unknown document type %q", docType)),
-			"WriteDocumentHandler", "validateDocType")
-
-		return
-	}
-
-	yamlKey := path.Clean(docType + "/" + slug + ".yaml")
-	mdKey := path.Clean(docType + "/" + slug + ".md")
-
-	if path.Dir(yamlKey) != docType {
-		HandleError(w, r, apperrors.BadRequest(errors.New("invalid document key")), "WriteDocumentHandler", "validateKey")
-
-		return
-	}
+	mdKey := strings.TrimSuffix(yamlKey, ".yaml") + ".md"
 
 	meta, body, err := storage.RenderMarkdownDocument(formData)
 	if err != nil {
@@ -291,6 +275,27 @@ func extractDocType(formData map[string]any) (string, error) {
 	delete(formData, "document-type")
 
 	return docType, nil
+}
+
+// documentKey returns the key of the document being edited, or a new one named from the form data.
+func documentKey(formData map[string]any, docType string) (string, error) {
+	key, _ := formData["document-key"].(string)
+	delete(formData, "document-key")
+
+	if key == "" {
+		slug, err := generateSlug(formData, docType)
+		if err != nil {
+			return "", err
+		}
+
+		key = path.Clean(docType + "/" + slug + ".yaml")
+	}
+
+	if !validDocumentKey(key) || path.Dir(key) != docType {
+		return "", errInvalidDocumentKey
+	}
+
+	return key, nil
 }
 
 func generateSlug(formData map[string]any, docType string) (string, error) {

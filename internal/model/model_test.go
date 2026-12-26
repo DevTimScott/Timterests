@@ -68,10 +68,12 @@ func TestProjectTimespan(t *testing.T) {
 		end      string
 		expected string
 	}{
-		{"both dates", "Jan 2023", "Dec 2024", "Jan 2023 — Dec 2024"},
-		{"ongoing project", "Mar 2024", "", "Mar 2024 — Present"},
+		{"both dates", "2023-01", "2024-12", "Jan 2023 — Dec 2024"},
+		{"one month", "2024-11", "2024-11", "Nov 2024"},
+		{"ongoing project", "2024-03", "", "Mar 2024 — Present"},
 		{"no dates", "", "", ""},
-		{"no start ignores end", "", "Dec 2024", ""},
+		{"no start ignores end", "", "2024-12", ""},
+		{"other text stays as typed", "Early 2023", "", "Early 2023 — Present"},
 	}
 
 	for _, tc := range tests {

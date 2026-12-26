@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 	"timterests/internal/service"
+	"timterests/internal/storage/storagetest"
 )
 
 func TestListProjects(t *testing.T) {
@@ -60,6 +61,40 @@ func TestListProjects(t *testing.T) {
 			t.Errorf("expected zero projects for non-existent tag, got %d", len(projects))
 		}
 	})
+}
+
+func TestProjectsNewestStartFirstThenTitle(t *testing.T) {
+	s := storagetest.New(t, t.TempDir())
+
+	for name, meta := range map[string]string{
+		"a": "title: Oldest\nstartDate: 2023-05\n",
+		"b": "title: Undated\n",
+		"c": "title: Same month B\nstartDate: 2025-01\n",
+		"d": "title: same month a\nstartDate: 2025-01\n",
+		"e": "title: Newest\nstartDate: 2025-11\n",
+	} {
+		for ext, content := range map[string]string{".yaml": meta, ".md": "Body"} {
+			err := s.WriteFile(t.Context(), "projects/"+name+ext, []byte(content))
+			if err != nil {
+				t.Fatalf("failed to write project: %v", err)
+			}
+		}
+	}
+
+	projects, err := service.ListProjects(t.Context(), *s, "all")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	titles := make([]string, len(projects))
+	for i, project := range projects {
+		titles[i] = project.Title
+	}
+
+	want := []string{"Newest", "same month a", "Same month B", "Oldest", "Undated"}
+	if !slices.Equal(titles, want) {
+		t.Errorf("projects = %v, want %v", titles, want)
+	}
 }
 
 func TestGetProject(t *testing.T) {

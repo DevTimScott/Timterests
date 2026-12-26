@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path"
 	"strings"
 	"testing"
 	"time"
@@ -240,4 +241,104 @@ func TestWriteDocumentHandler(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestEditingKeepsTheSameFile(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+
+	for key, changes := range map[string]map[string]string{
+		"notes/first-name-01-01-2026.yaml": {"title": "New title", "date": "2023-05-01"},
+		"projects/first-name.yaml":         {"title": "New title"},
+		"reading-list/first-name.yaml":     {"title": "New title"},
+		"letters/first-name.yaml":          {"title": "New title", "date": "2023-05-01"},
+	} {
+		s := storagetest.New(t, t.TempDir())
+		docType := path.Dir(key)
+
+		for name, content := range map[string]string{
+			key: "title: First name\ndate: \"2026-01-01\"\n",
+			strings.TrimSuffix(key, ".yaml") + ".md": "# First name\n## Sub\n\nBody",
+		} {
+			err := s.WriteFile(t.Context(), name, []byte(content))
+			if err != nil {
+				t.Fatalf("failed to write %s: %v", name, err)
+			}
+		}
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/writer", nil)
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.WriterPageHandler(rec, req, *s, docType, key, 1, a)
+
+		doc, err := goquery.NewDocumentFromReader(rec.Body)
+		if err != nil {
+			t.Fatalf("failed to parse response: %v", err)
+		}
+
+		form := url.Values{"subtitle": {"Sub"}, "body": {"Body"}}
+
+		doc.Find(`#writer-form input[type="hidden"]`).Each(func(_ int, input *goquery.Selection) {
+			form.Set(input.AttrOr("name", ""), input.AttrOr("value", ""))
+		})
+
+		for name, value := range changes {
+			form.Set(name, value)
+		}
+
+		req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/write", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		rec = httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.WriteDocumentHandler(rec, req, *s, a)
+
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("%s: expected 204, got %d", key, rec.Code)
+		}
+
+		docs, err := web.ListAllDocuments(t.Context(), *s)
+		if err != nil {
+			t.Fatalf("failed to list documents: %v", err)
+		}
+
+		if len(docs) != 2 {
+			t.Errorf("%s: files after editing = %+v, want only the original .yaml and .md", key, docs)
+		}
+
+		saved := map[string]any{}
+
+		err = s.GetPreparedFile(t.Context(), key, &saved)
+		if err != nil {
+			t.Fatalf("failed to read %s: %v", key, err)
+		}
+
+		if saved["title"] != "New title" || saved["document-key"] != nil {
+			t.Errorf("%s: unexpected saved fields: %v", key, saved)
+		}
+	}
+}
+
+func TestWriteRejectsKeysOutsideTheDocumentType(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+	s := storagetest.New(t, t.TempDir())
+
+	for _, key := range []string{
+		"letters/other.yaml", "settings/sections.yaml", "notes/../settings/sections.yaml", "notes/a.md",
+	} {
+		form := url.Values{"document-type": {"notes"}, "document-key": {key}, "title": {"Sneaky"}, "date": {"2026-01-01"}}
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/write", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.WriteDocumentHandler(rec, req, *s, a)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: expected 400, got %d", key, rec.Code)
+		}
+	}
 }
