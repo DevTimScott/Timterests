@@ -35,14 +35,15 @@ func buildNoteJSONLD(note model.Note) string {
 	return string(b)
 }
 
-templ NotesListPage(notes []model.Note, tags []string) {
+templ NotesListPage(notes []model.Note, tags []string, currentTag string) {
 	@Base("notes") {
 		<div id="notes-container">
 		    <div class="header-controls">
 				<h1 class="category-title">Notes</h1>
-				<div>
-					@components.FilterTags("/notes/list", tags)
-				</div>
+				if currentTag != "" {
+					<a href="/notes" class="detail-link" hx-boost="true">← All notes</a>
+				}
+				@components.TagLinks("/notes", tags, currentTag)
 			</div>
 			@NotesList(notes)
 		</div>
@@ -93,7 +94,7 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent) {
 					</div>
 				}
 			</dl>
-			@components.TagList(note.Tags)
+			@components.TagLinks("/notes", note.Tags, "")
 			<a href="/notes" class="detail-link">← All notes</a>
 		</aside>
 	</article>

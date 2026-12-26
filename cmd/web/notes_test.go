@@ -22,7 +22,7 @@ func TestNoteListRendering(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.NotesPageHandler(rec, req, *s, "all")
+		web.NotesPageHandler(rec, req, *s, "")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -40,31 +40,6 @@ func TestNoteListRendering(t *testing.T) {
 		// Expect the container element to be present.
 		if doc.Find(`[id="notes-container"]`).Length() == 0 {
 			t.Error("expected container element to be rendered, but it wasn't")
-		}
-	})
-	t.Run("render note list only", func(t *testing.T) {
-		t.Parallel()
-
-		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
-		rec := httptest.NewRecorder()
-
-		web.NotesListHandler(rec, req, *s, "all")
-
-		doc, err := goquery.NewDocumentFromReader(rec.Body)
-		if err != nil {
-			t.Fatalf("failed to read template: %v", err)
-		}
-		// Expect the title of the webpage to not be rendered for the list.
-		if doc.Find("title").Length() > 0 {
-			t.Error("expected title element to not be rendered, but it was")
-		}
-		// Expect the page name element to not be rendered.
-		if doc.Find("h1.category-title").Length() > 0 {
-			t.Error("expected page name element to not be rendered, but it was")
-		}
-		// Expect the page-list to be rendered.
-		if doc.Find(`ul#page-list`).Length() == 0 {
-			t.Error("expected page-list element to be rendered, but it wasn't")
 		}
 	})
 	t.Run("render notes with a selected tag", func(t *testing.T) {
@@ -88,9 +63,13 @@ func TestNoteListRendering(t *testing.T) {
 		if doc.Find(`a.card-container`).Length() == 0 {
 			t.Error("expected at least one note to be rendered, but none were")
 		}
-		// Expect the tag to contain the body of the tag filter.
-		if actualTag := doc.Find(`li.card-tag`).First().Text(); actualTag != tag {
-			t.Errorf("expected selected tag %q, got %q", tag, actualTag)
+		// Expect every tag to stay listed, with only the selected one marked.
+		if got := doc.Find(`a.tag-link`).Length(); got != 2 {
+			t.Errorf("expected 2 tag links, got %d", got)
+		}
+
+		if got := doc.Find(`a.tag-link[aria-current]`).Text(); got != tag {
+			t.Errorf("expected selected tag %q, got %q", tag, got)
 		}
 	})
 
