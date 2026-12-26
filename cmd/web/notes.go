@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 
 	apperrors "timterests/internal/errors"
 
@@ -14,6 +15,31 @@ import (
 	"timterests/internal/service"
 	"timterests/internal/storage"
 )
+
+// NotesYear holds the notes about one year's work.
+type NotesYear struct {
+	Year  string
+	Notes []model.Note
+}
+
+// notesByYear groups notes by the year of the work, newest year first, keeping their order within a year.
+func notesByYear(notes []model.Note) []NotesYear {
+	var years []NotesYear
+
+	for _, note := range notes {
+		i := slices.IndexFunc(years, func(year NotesYear) bool { return year.Year == note.WorkYear() })
+		if i < 0 {
+			i = len(years)
+			years = append(years, NotesYear{Year: note.WorkYear()})
+		}
+
+		years[i].Notes = append(years[i].Notes, note)
+	}
+
+	slices.SortFunc(years, func(a, b NotesYear) int { return strings.Compare(b.Year, a.Year) })
+
+	return years
+}
 
 // NotesPageHandler renders the notes page with every tag, listing only notes with currentTag when it is set.
 func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag string) {
@@ -35,7 +61,7 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 		notes = slices.DeleteFunc(notes, func(note model.Note) bool { return !slices.Contains(note.Tags, currentTag) })
 	}
 
-	err = renderHTML(w, r, http.StatusOK, NotesListPage(notes, tags, currentTag))
+	err = renderHTML(w, r, http.StatusOK, NotesListPage(notesByYear(notes), tags, currentTag))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "NotesPageHandler", "render")
 	}

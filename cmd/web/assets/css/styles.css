@@ -634,6 +634,10 @@ a:hover {
   min-width: 0;
 }
 
+.notes-year {
+  margin-top: 2.25rem;
+}
+
 .project-notes {
   max-width: var(--prose-width);
   margin-top: 2.5rem;

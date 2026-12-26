@@ -35,7 +35,7 @@ func buildNoteJSONLD(note model.Note) string {
 	return string(b)
 }
 
-templ NotesListPage(notes []model.Note, tags []string, currentTag string) {
+templ NotesListPage(years []NotesYear, tags []string, currentTag string) {
 	@Base("notes") {
 		<div id="notes-container">
 		    <div class="header-controls">
@@ -45,19 +45,24 @@ templ NotesListPage(notes []model.Note, tags []string, currentTag string) {
 				}
 				@components.TagLinks("/notes", tags, currentTag)
 			</div>
-			@NotesList(notes)
+			@NotesList(years)
 		</div>
 	}
 }
 
-templ NotesList(notes []model.Note) {
-    <ul id="page-list" class="page-list">
-		for _, note := range notes {
-			<li>
-				@NoteCard(note).LargeCard()
-			</li>
-		}
-    </ul>
+templ NotesList(years []NotesYear) {
+	for _, year := range years {
+		<section class="notes-year" aria-labelledby={ "year-" + year.Year }>
+			<h2 id={ "year-" + year.Year } class="home-section-title">{ year.Year }</h2>
+			<ul class="page-list">
+				for _, note := range year.Notes {
+					<li>
+						@NoteCard(note).LargeCard()
+					</li>
+				}
+			</ul>
+		</section>
+	}
 }
 
 templ NotePage(note model.Note, dc model.DisplayContent, project model.Project) {
@@ -85,6 +90,12 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Projec
 					<div>
 						<dt>Project</dt>
 						<dd><a href={ templ.SafeURL("/projects/" + project.Slug()) } class="detail-link" hx-boost="true">{ project.Title }</a></dd>
+					</div>
+				}
+				if note.WorkYear() != note.CreatedYear() {
+					<div>
+						<dt>From</dt>
+						<dd><time datetime={ note.WorkYear() }>{ note.WorkYear() }</time></dd>
 					</div>
 				}
 				if note.Date != "" {
