@@ -8,6 +8,11 @@ function handleViewChange(button) {
     button.parentElement.querySelector("[name='design']").setAttribute('value', button.dataset.design);
 }
 
+function setActiveTab(button) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    button.classList.add('active');
+}
+
 // The mobile menu is a CSS-only checkbox toggle. Mirror its state in
 // aria-expanded so assistive tech announces it, and let Escape close it.
 let navKeydownHandler = null;
