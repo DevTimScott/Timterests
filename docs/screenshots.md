@@ -29,24 +29,61 @@ Each page is shot at three sizes, in both light and dark mode:
 
 Files are named `<page>-<size>-<mode>.png`. For example, `projects-phone-dark.png` is the Projects page on a phone in dark mode, and `home-desktop-light.png` is the home page on a laptop in light mode.
 
-The pages shot are Home, Articles, one article, Projects, one project, Reading List and About.
+## Settings
 
-## Changing what it shoots
+The script, `scripts/shots.sh`, knows nothing about this site. Everything specific to it is in `scripts/shots.env`:
 
-Set these before the command to change what it does:
+| Setting       | What it is                                                           | If left out            |
+| ------------- | -------------------------------------------------------------------- | ---------------------- |
+| `SHOTS_URL`   | Where the site runs                                                  | Required               |
+| `SHOTS_START` | The command that starts the site                                     | Uses one already up    |
+| `SHOTS_PAGES` | Pages to shoot, separated by spaces                                  | Just the home page     |
+| `SHOTS_SIZES` | Sizes to shoot, as `name:widthxheight`, separated by spaces          | The three sizes above  |
+| `SHOTS_OUT`   | Folder for the pictures                                              | `shots`                |
+| `SHOTS_WAIT`  | Seconds to wait for the site to start                                | `30`                   |
+| `CHROME`      | Where Chrome is installed                                            | The usual place on Mac |
 
-| Setting         | What it does                                       | Example                                  |
-| --------------- | -------------------------------------------------- | ---------------------------------------- |
-| `SHOTS_CONTENT` | Use your own content folder instead of the samples | `SHOTS_CONTENT=local-content make shots` |
-| `SHOTS_PAGES`   | Shoot only these pages, separated by spaces        | `SHOTS_PAGES="/ /about" make shots`      |
-| `SHOTS_PORT`    | Run the site on another port if 18099 is taken     | `SHOTS_PORT=18100 make shots`            |
-| `CHROME`        | Point at Chrome if it's installed somewhere else   | `CHROME=/path/to/chrome make shots`      |
+Any other line in the file is passed to the site as an environment variable, which is how this one gets its port and sample content.
 
-The content folder is copied before the site starts, so nothing in it changes. Every section is shown, even ones set to admin-only on the live site.
+To change something for one run, set it before the command:
+
+```bash
+SHOTS_PAGES="/ /projects" make shots
+```
+
+## Use it in another project
+
+Copy `scripts/shots.sh` as it is, and write a `scripts/shots.env` for that project. Run it from the project's main folder with `./scripts/shots.sh`. Add `shots/` to its `.gitignore`.
+
+A plain HTML site:
+
+```bash
+SHOTS_START=python3 -m http.server 18099
+SHOTS_URL=http://127.0.0.1:18099
+```
+
+React with Vite:
+
+```bash
+SHOTS_START=npm run dev -- --port 18099 --strictPort
+SHOTS_URL=http://localhost:18099
+SHOTS_PAGES=/ /settings
+```
+
+Django:
+
+```bash
+SHOTS_START=python manage.py runserver 18099
+SHOTS_URL=http://127.0.0.1:18099
+SHOTS_PAGES=/ /accounts/login/
+```
+
+A site that's already running needs only `SHOTS_URL`. Pages behind a login aren't supported. On phone shots, JavaScript that measures the window sees about 500px, because Chrome won't open one narrower. CSS sees the real 390px.
 
 ## If something goes wrong
 
 - **"Google Chrome not found"**: install Chrome, or set `CHROME` to where it lives.
-- **"Something is already running on port 18099"**: stop the other program, or pick another port with `SHOTS_PORT`.
-- **"The site didn't start"**: the message is followed by the site's own log, which says why. Usually it's a build error, so run `make build` and fix what it reports.
+- **"Something is already running"**: stop the other program, or change the port in `scripts/shots.env`, in both `SHOTS_URL` and `PORT`.
+- **"Nothing is running"**: `SHOTS_START` is empty, so start the site yourself first.
+- **"The site didn't start"**: the message is followed by the site's own log, which says why. If the site is just slow to start, raise `SHOTS_WAIT`.
 - **A page looks blank or half drawn**: each shot waits up to 15 seconds for the page. A page that is still loading after that is shot as it is.

@@ -1,14 +1,26 @@
 #!/bin/sh
-# Start the site from local files, screenshot each page at phone, desktop and
-# ultra-wide sizes in light and dark, then stop the site. See docs/screenshots.md.
+# Screenshot each page of any website at several sizes, in light and dark.
+# Everything about the site comes from scripts/shots.env. See docs/screenshots.md.
 set -eu
 
+# load_settings <file>: export each NAME=value line, unless NAME is already set
+load_settings() {
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in "" | \#*) continue ;; esac
+    name="${line%%=*}"
+    eval "[ -n \"\${$name+set}\" ]" || export "$name=${line#*=}"
+  done <"$1"
+}
+
+load_settings "${SHOTS_ENV:-$(dirname "$0")/shots.env}"
+
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
-port="${SHOTS_PORT:-18099}"
-content="${SHOTS_CONTENT:-storage/testdata}"
-pages="${SHOTS_PAGES:-/ /articles /articles/test-article /projects /projects/timterests /reading-list /about}"
-out="shots"
-base="http://127.0.0.1:$port"
+url="${SHOTS_URL%/}"
+start="${SHOTS_START:-}"
+pages="${SHOTS_PAGES:-/}"
+sizes="${SHOTS_SIZES:-phone:390x1500 desktop:1440x1500 wide:3440x1440}"
+out="${SHOTS_OUT:-shots}"
+wait="${SHOTS_WAIT:-30}"
 
 if [ ! -x "$chrome" ]; then
   echo "Google Chrome not found at: $chrome"
@@ -16,32 +28,52 @@ if [ ! -x "$chrome" ]; then
   exit 1
 fi
 
-if curl -s -o /dev/null "$base/"; then
-  echo "Something is already running on port $port. Stop it, or set SHOTS_PORT."
+# is_up: whether anything answers at the site's address
+is_up() {
+  curl -s -o /dev/null --max-time 5 "$url/"
+}
+
+if [ -n "$start" ] && is_up; then
+  echo "Something is already running at $url. Stop it, or change SHOTS_URL."
+  exit 1
+fi
+
+if [ -z "$start" ] && ! is_up; then
+  echo "Nothing is running at $url. Start the site, or set SHOTS_START."
   exit 1
 fi
 
 work="$(mktemp -d)"
-cp -R "$content/." "$work/content"
-mkdir -p "$work/content/settings" "$out"
-printf 'articles: public\nprojects: public\nreading-list: public\nabout: public\nletters: public\n' >"$work/content/settings/sections.yaml"
+server=""
+trap '[ -z "$server" ] || kill -- "-$server" 2>/dev/null; rm -rf "$work"' EXIT
+mkdir -p "$out"
 
-PORT="$port" SESSION_NAME=shots SESSION_KEY=local-screenshots-only-not-a-secret \
-  LOCAL_STORAGE_DIR="$work/content" ORIGIN_SECRET= SSM_PARAMETER_PATH= \
-  SSL_CERT_FILE= SSL_KEY_FILE= GOATCOUNTER_URL= FONTAWESOME_KIT_ID= ./main >"$work/server.log" 2>&1 &
-server=$!
-trap 'kill "$server" 2>/dev/null; rm -rf "$work"' EXIT
+if [ -n "$start" ]; then
+  # Job control gives the site its own process group, so its child processes stop too.
+  set -m
+  sh -c "$start" >"$work/server.log" 2>&1 &
+  server=$!
+  set +m
 
-tries=0
-until curl -s -o /dev/null "$base/"; do
-  tries=$((tries + 1))
-  if [ "$tries" -ge 50 ] || ! kill -0 "$server" 2>/dev/null; then
-    echo "The site didn't start. Its log:"
-    cat "$work/server.log"
-    exit 1
-  fi
-  sleep 0.2
-done
+  waited=0
+  until is_up; do
+    if [ "$waited" -ge "$wait" ] || ! kill -0 "$server" 2>/dev/null; then
+      echo "The site didn't start. Its log:"
+      cat "$work/server.log"
+      exit 1
+    fi
+    waited=$((waited + 1))
+    sleep 1
+  done
+fi
+
+# stop_site: stop the site if this script started it
+stop_site() {
+  [ -n "$server" ] || return 0
+  kill -- "-$server" 2>/dev/null || true
+  wait "$server" 2>/dev/null || true
+  server=""
+}
 
 # shoot <url> <file> <width> <height> <scheme: 0 dark, 1 light>
 shoot() {
@@ -50,26 +82,31 @@ shoot() {
     --virtual-time-budget=3000 --timeout=15000 --screenshot="$2" "$1" >/dev/null 2>&1
 }
 
-# Chrome won't draw a window narrower than about 500px, so phone shots load a
-# saved copy of the page inside a 390px frame.
-phone() {
-  "$chrome" --headless --disable-gpu --dump-dom "$base$1" 2>/dev/null |
-    sed "s|<head>|<head><base href=\"$base/\">|" >"$work/page.html"
-  printf '<body style="margin:0"><iframe src="page.html" style="width:390px;height:1500px;border:0"></iframe></body>' >"$work/phone.html"
-  shoot "file://$work/phone.html" "$2" 390 1500 "$3"
+# shoot_narrow <url> <file> <width> <height> <scheme>: Chrome won't draw a window
+# narrower than about 500px, so load a saved copy of the page inside a frame.
+shoot_narrow() {
+  "$chrome" --headless --disable-gpu --window-size="$3,$4" \
+    --virtual-time-budget=3000 --timeout=15000 --dump-dom "$1" 2>/dev/null |
+    sed "s|<head>|<head><base href=\"$url/\">|" >"$work/page.html"
+  printf '<body style="margin:0"><iframe src="page.html" style="width:%spx;height:%spx;border:0"></iframe></body>' "$3" "$4" >"$work/frame.html"
+  shoot "file://$work/frame.html" "$2" "$3" "$4" "$5"
 }
 
 for page in $pages; do
-  name="$(echo "$page" | sed 's|^/||; s|/|-|g')"
+  name="$(echo "$page" | sed 's|^/||; s|/$||; s|/|-|g')"
   name="${name:-home}"
-  for scheme in light dark; do
-    flag=1
-    [ "$scheme" = dark ] && flag=0
-    shoot "$base$page" "$out/$name-desktop-$scheme.png" 1440 1500 "$flag"
-    shoot "$base$page" "$out/$name-wide-$scheme.png" 3440 1440 "$flag"
-    phone "$page" "$out/$name-phone-$scheme.png" "$flag"
+  for size in $sizes; do
+    label="${size%%:*}"
+    width="${size#*:}"
+    height="${width#*x}"
+    width="${width%x*}"
+    take=shoot
+    [ "$width" -ge 500 ] || take=shoot_narrow
+    "$take" "$url$page" "$out/$name-$label-light.png" "$width" "$height" 1
+    "$take" "$url$page" "$out/$name-$label-dark.png" "$width" "$height" 0
   done
   echo "Shot $page"
 done
 
+stop_site
 echo "Screenshots saved in $out/"
