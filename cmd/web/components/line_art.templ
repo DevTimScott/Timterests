@@ -1,0 +1,8 @@
+package components
+
+// LineArt renders a decorative drawing: number picks its kind and seed shapes it, so every note gets its own.
+templ LineArt(seed string, number int) {
+	<svg class="line-art" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+		@templ.Raw(lineArtShapes(seed, number))
+	</svg>
+}

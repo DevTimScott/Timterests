@@ -23,7 +23,7 @@ type MetaProps struct {
 }
 
 var pageTitlePrefixes = map[string]string{
-	"articles":     "Articles",
+	"articles":     "Notes",
 	"projects":     "Projects",
 	"reading-list": "Reading List",
 	"about":        "About",
@@ -35,8 +35,8 @@ var pageTitlePrefixes = map[string]string{
 
 func pageDescription(activePage string) string {
 	descriptions := map[string]string{
-		"home":         Site().Name + " — articles on software engineering, project showcases, and a curated reading list.",
-		"articles":     "Articles on software engineering, Go, cloud infrastructure, and lessons from building real systems.",
+		"home":         Site().Name + " — technical notes on the languages, tools and systems I learn while building software.",
+		"articles":     "Notes on software engineering, Go, cloud infrastructure, and lessons from building real systems.",
 		"projects":     "Software projects and builds — from web apps to developer tools.",
 		"reading-list": "Books on software, leadership, and craft — a curated reading list.",
 		"about":        "About the author — software engineer, builder, and lifelong learner.",
@@ -218,7 +218,7 @@ templ Base(activePage string, metas ...MetaProps) {
 							<div class="nav-links" id="nav-links">
 								<a href="/home" class={ "nav-link", templ.KV("active", activePage == "home") } { currentPage(activePage, "home")... }>Home</a>
 								if showSection(ctx, "articles", activePage) {
-									<a href="/articles" class={ "nav-link", templ.KV("active", activePage == "articles") } { currentPage(activePage, "articles")... }>Articles</a>
+									<a href="/articles" class={ "nav-link", templ.KV("active", activePage == "articles") } { currentPage(activePage, "articles")... }>Notes</a>
 								}
 								if showSection(ctx, "projects", activePage) {
 									<a href="/projects" class={ "nav-link", templ.KV("active", activePage == "projects") } { currentPage(activePage, "projects")... }>Projects</a>
@@ -253,7 +253,7 @@ templ Base(activePage string, metas ...MetaProps) {
 					<nav class="footer-nav" aria-label="Footer navigation">
 						<a href="/home" class="nav-footer-link">Home</a>
 						if showSection(ctx, "articles", activePage) {
-							<a href="/articles" class="nav-footer-link">Articles</a>
+							<a href="/articles" class="nav-footer-link">Notes</a>
 						}
 						if showSection(ctx, "projects", activePage) {
 							<a href="/projects" class="nav-footer-link">Projects</a>

@@ -1,21 +1,22 @@
 package web
 
 import (
+	"timterests/cmd/web/components"
 	"timterests/internal/model"
 	"timterests/internal/sections"
 )
 
-templ HomeForm(articles []model.Article, projects []model.Project) {
+templ HomeForm(articles []model.Article, noteCount int, projects []model.Project) {
 	@Base("home") {
-		@HomeContent(articles, projects)
+		@HomeContent(articles, noteCount, projects)
 	}
 }
 
-templ HomeContent(articles []model.Article, projects []model.Project) {
+templ HomeContent(articles []model.Article, noteCount int, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
 		if sections.FromContext(ctx).IsPublic("articles") {
-			@RecentArticles(articles)
+			@RecentArticles(articles, noteCount)
 		}
 		if sections.FromContext(ctx).IsPublic("projects") {
 			@FeaturedProjects(projects)
@@ -25,8 +26,8 @@ templ HomeContent(articles []model.Article, projects []model.Project) {
 
 templ Introduction() {
 	<section class="home-hero">
-		<h1 class="home-title">A developer's notebook of languages, tools and things worth remembering.</h1>
-		<p class="home-lead">My personal repository of knowledge, discoveries, and interests from 8+ years of coding.</p>
+		<h1 class="home-title">Technical notes on the things I learn while building software.</h1>
+		<p class="home-lead">A working journal of languages, tools and systems, written down so I remember them.</p>
 	</section>
 }
 
@@ -38,24 +39,56 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 	</div>
 }
 
-templ RecentArticles(articles []model.Article) {
+templ RecentArticles(articles []model.Article, noteCount int) {
 	<section class="home-section" aria-labelledby="latest-heading">
-		@HomeSectionHeader("latest-heading", "Recent writing", "/articles", "All articles")
+		@HomeSectionHeader("latest-heading", "Latest notes", "/articles", "All notes")
 		if len(articles) > 0 {
-			<ul class="home-list">
-				for _, article := range articles {
-					<li>
-						<a class="home-list-item" href={ templ.SafeURL("/articles/" + article.Slug()) }>
-							<span class="home-list-title">{ article.Title }</span>
-							<time class="home-list-date" datetime={ article.Date }>{ article.Date }</time>
-						</a>
-					</li>
+			<div class={ "journal", templ.KV("journal-split", len(articles) > homeCoverCount) }>
+				<div class="journal-covers">
+					for i, article := range articles[:min(len(articles), homeCoverCount)] {
+						@NoteCover(article, noteCount-i, i == 0)
+					}
+				</div>
+				if len(articles) > homeCoverCount {
+					@EarlierNotes(articles[homeCoverCount:])
 				}
-			</ul>
+			</div>
 		} else {
-			<p class="home-row-text">No articles yet.</p>
+			<p class="home-row-text">No notes yet.</p>
 		}
 	</section>
+}
+
+// NoteCover renders a note with a drawing, larger for the lead note. Numbering notes from the oldest
+// keeps each drawing the same as newer notes arrive.
+templ NoteCover(article model.Article, number int, lead bool) {
+	<a class={ "note-cover", templ.KV("note-cover-lead", lead) } href={ templ.SafeURL("/articles/" + article.Slug()) }>
+		<div class="note-art">
+			@components.LineArt(article.Slug(), number)
+		</div>
+		<div class="note-text">
+			<time class="note-date" datetime={ article.Date }>{ article.Date }</time>
+			<h3 class="note-title">{ article.Title }</h3>
+			<p class="note-preview">{ article.Preview }</p>
+		</div>
+	</a>
+}
+
+// EarlierNotes lists the notes that come after the covers.
+templ EarlierNotes(articles []model.Article) {
+	<div class="journal-earlier">
+		<h3 class="journal-label">Earlier</h3>
+		<ul class="home-list">
+			for _, article := range articles {
+				<li>
+					<a class="journal-item" href={ templ.SafeURL("/articles/" + article.Slug()) }>
+						<time class="note-date" datetime={ article.Date }>{ article.Date }</time>
+						<span class="home-list-title">{ article.Title }</span>
+					</a>
+				</li>
+			}
+		</ul>
+	</div>
 }
 
 templ FeaturedProjects(projects []model.Project) {
