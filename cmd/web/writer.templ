@@ -22,7 +22,12 @@ templ WriterDisplay(data WriterFormData) {
 
 templ WriterFormContent(data WriterFormData) {
     <form id="writer-form" hx-post="/write" hx-on::response-error="showErrorPage(event)">
-        @DocumentTypeComponent(data.DocType)
+        if data.Doc.S3Key != "" {
+            <input type="hidden" name="document-type" value={data.DocType}>
+            <input type="hidden" name="document-key" value={data.Doc.S3Key}>
+        } else {
+            @DocumentTypeComponent(data.DocType)
+        }
         <div class="form-field">
             <label class="form-label" for="title">Title:</label>
             <input class="form-input" type="text" id="title" name="title" value={data.Doc.Title} required>
@@ -134,11 +139,11 @@ templ ProjectFormContent(project *model.Project) {
     </div>
     <div class="form-field">
         <label class="form-label" for="startDate">Start Date:</label>
-        <input class="form-input" type="text" id="startDate" name="startDate" placeholder="e.g. Jan 2023" value={project.StartDate}>
+        <input class="form-input" type="month" id="startDate" name="startDate" placeholder="e.g. 2023-01" pattern="[0-9]{4}-[0-9]{2}" value={project.StartDate}>
     </div>
     <div class="form-field">
         <label class="form-label" for="endDate">End Date:</label>
-        <input class="form-input" type="text" id="endDate" name="endDate" placeholder="Leave blank for ongoing" value={project.EndDate}>
+        <input class="form-input" type="month" id="endDate" name="endDate" placeholder="Leave blank for ongoing" pattern="[0-9]{4}-[0-9]{2}" value={project.EndDate}>
     </div>
     <div class="form-field">
         <label class="form-label" for="tags">Tags:</label>

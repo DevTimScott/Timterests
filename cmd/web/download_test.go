@@ -130,6 +130,25 @@ func TestDownloadNewDocumentHandler(t *testing.T) {
 	})
 }
 
+func TestDownloadWhileEditingKeepsTheFileName(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+
+	form := url.Values{"title": {"New title"}, "document-key": {"notes/first-name-01-01-2026.yaml"}}
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/download/new", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.DownloadNewDocumentHandler(rec, req, a)
+
+	want := `attachment; filename="first-name-01-01-2026.md"`
+	if got := rec.Header().Get("Content-Disposition"); got != want {
+		t.Errorf("Content-Disposition = %q, want %q", got, want)
+	}
+}
+
 func TestDownloadDocumentHandler(t *testing.T) {
 	a, addAuthCookie := testAuthentication(t)
 

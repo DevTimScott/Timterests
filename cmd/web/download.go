@@ -94,6 +94,10 @@ func DownloadNewDocumentHandler(w http.ResponseWriter, r *http.Request, a *auth.
 
 	downloadFilename := storage.SanitizeFilename(title) + ".md"
 
+	if key := r.FormValue("document-key"); validDocumentKey(key) {
+		downloadFilename = strings.TrimSuffix(filepath.Base(key), ".yaml") + ".md"
+	}
+
 	content, err := storage.MarkdownBody(title, subtitle, body)
 	if err != nil {
 		HandleError(w, r, apperrors.InternalServerError(err), "DownloadNewDocumentHandler", "render")
