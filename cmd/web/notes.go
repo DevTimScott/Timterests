@@ -1,6 +1,8 @@
 package web
 
 import (
+	"context"
+	"log"
 	"net/http"
 	"reflect"
 	"slices"
@@ -8,6 +10,7 @@ import (
 	apperrors "timterests/internal/errors"
 
 	"timterests/internal/model"
+	"timterests/internal/sections"
 	"timterests/internal/service"
 	"timterests/internal/storage"
 )
@@ -61,7 +64,7 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 				Body:  body,
 			}
 
-			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc))
+			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc, noteProject(r.Context(), s, note)))
 			if err != nil {
 				HandleError(w, r, apperrors.RenderFailed(err), "GetNoteHandler", "render")
 
@@ -73,6 +76,26 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 	}
 
 	HandleError(w, r, apperrors.NotFound(nil), "GetNoteHandler", "findNote")
+}
+
+// noteProject returns the project note came from, or an empty one when it has none or it isn't public.
+func noteProject(ctx context.Context, s storage.Storage, note model.Note) model.Project {
+	if note.Project == "" || !sections.FromContext(ctx).IsPublic("projects") {
+		return model.Project{}
+	}
+
+	projects, err := service.ListProjects(ctx, s, "all")
+	if err != nil {
+		log.Printf("noteProject: failed to list projects: %v", err)
+	}
+
+	for _, project := range projects {
+		if project.Slug() == note.Project {
+			return project
+		}
+	}
+
+	return model.Project{}
 }
 
 func FormatDateForFilename(dateStr string) string {

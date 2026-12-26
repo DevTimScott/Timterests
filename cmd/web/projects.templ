@@ -54,22 +54,34 @@ templ ProjectsList(projects []model.Project, design string) {
 	</ul>
 }
 
-templ ProjectPage(project model.Project, dc model.DisplayContent, repository string, timespan string) {
+templ ProjectPage(project model.Project, dc model.DisplayContent, notes []model.Note) {
 	@Base("projects", MetaProps{
 		Description: projectDescription(project),
 		Title:       project.Title + " | " + Site().Name,
 		URL:         "/projects/" + project.Slug(),
 	}) {
-		@ProjectDisplay(dc, repository, timespan, project.Tags)
+		@ProjectDisplay(dc, project.Repository, project.Timespan(), project.Tags, notes)
 	}
 }
 
-templ ProjectDisplay(dc model.DisplayContent, repository, timespan string, tags []string) {
+templ ProjectDisplay(dc model.DisplayContent, repository, timespan string, tags []string, notes []model.Note) {
 	<article id="project-container" class="detail">
 		<div class="detail-main">
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
 			</div>
+			if len(notes) > 0 {
+				<section class="project-notes" aria-labelledby="project-notes-heading">
+					<h2 id="project-notes-heading" class="home-section-title">Notes from this project</h2>
+					<ul class="page-list">
+						for _, note := range notes {
+							<li>
+								@NoteCard(note).LinkCard()
+							</li>
+						}
+					</ul>
+				</section>
+			}
 		</div>
 		<aside class="detail-aside" aria-label="Project details">
 			<dl class="detail-facts">
