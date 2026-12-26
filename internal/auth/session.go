@@ -65,7 +65,6 @@ func (store *SessionStore) SetSessionValue(w http.ResponseWriter, r *http.Reques
 // setSignedInMarker sets a cookie that scripts can read, so cached public pages know to show the Edit
 // button. It proves nothing: every admin route still checks the signed session.
 func setSignedInMarker(w http.ResponseWriter, maxAge int) {
-	//nolint:gosec // readable by scripts on purpose, and holds no secret
 	http.SetCookie(w, &http.Cookie{
 		Name:     "signed_in",
 		Value:    "true",
