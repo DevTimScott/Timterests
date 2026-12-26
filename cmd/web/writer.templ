@@ -71,7 +71,7 @@ templ DocumentTypeComponent(doctype string) {
     </div>
 }
 
-templ NoteFormContent(note *model.Note) {
+templ NoteFormContent(note *model.Note, projects []model.Project) {
     <div class="form-field">
         <label class="form-label" for="date">Created:</label>
         <input class="form-input" type="date" id="date" name="date" value={note.Date} required>
@@ -82,7 +82,15 @@ templ NoteFormContent(note *model.Note) {
     </div>
     <div class="form-field">
         <label class="form-label" for="project">Project:</label>
-        <input class="form-input" type="text" id="project" name="project" placeholder="The end of its link, such as timterests" value={note.Project}>
+        <select class="form-select" id="project" name="project">
+            <option value="">None</option>
+            if note.Project != "" && !hasProject(projects, note.Project) {
+                <option value={note.Project} selected>{note.Project}</option>
+            }
+            for _, project := range projects {
+                <option value={project.Slug()} selected?={project.Slug() == note.Project}>{project.Title}</option>
+            }
+        </select>
     </div>
     <div class="form-field">
         <label class="form-label" for="tags">Tags:</label>
@@ -120,7 +128,7 @@ templ LetterFormContent(letter *model.Letter) {
     </div>
     <div class="form-field">
         <label class="form-label" for="occasion">Occasion:</label>
-        <input class="form-input" type="text" id="occasion" name="occasion" placeholder={ Site().Name } value={letter.Occasion} required>
+        <input class="form-input" type="text" id="occasion" name="occasion" placeholder={ Site().Name } value={letter.Occasion}>
     </div>
     <div class="form-field">
         <label class="form-label" for="tags">Tags:</label>
@@ -135,7 +143,7 @@ templ ProjectFormContent(project *model.Project) {
     </div>
     <div class="form-field">
         <label class="form-label" for="repository">Repository:</label>
-        <input class="form-input" type="text" id="repository" name="repository" placeholder="GitHub repository URL" value={project.Repository} required>
+        <input class="form-input" type="text" id="repository" name="repository" placeholder="GitHub repository URL" value={project.Repository}>
     </div>
     <div class="form-field">
         <label class="form-label" for="startDate">Start Date:</label>

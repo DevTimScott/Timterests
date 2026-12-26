@@ -65,6 +65,7 @@ func TestWriterPageHandler(t *testing.T) {
 	})
 
 	t.Run("renders just the form from the form route", func(t *testing.T) {
+		s := testSetup(t, t.Context())
 		a, addAuthCookie := testAuthentication(t)
 
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/writer/form?document-type=projects", nil)
@@ -72,7 +73,7 @@ func TestWriterPageHandler(t *testing.T) {
 
 		addAuthCookie(req)
 
-		web.WriterFormHandler(rec, req, "projects", a)
+		web.WriterFormHandler(rec, req, *s, "projects", a)
 
 		if rec.Code != http.StatusOK {
 			t.Errorf("expected status 200, got %d", rec.Code)
@@ -256,7 +257,7 @@ func TestEditingKeepsTheSameFile(t *testing.T) {
 		docType := path.Dir(key)
 
 		for name, content := range map[string]string{
-			key: "title: First name\ndate: \"2026-01-01\"\n",
+			key: "title: First name\ndate: \"2026-01-01\"\nsource: Not in the form\n",
 			strings.TrimSuffix(key, ".yaml") + ".md": "# First name\n## Sub\n\nBody",
 		} {
 			err := s.WriteFile(t.Context(), name, []byte(content))
@@ -314,7 +315,7 @@ func TestEditingKeepsTheSameFile(t *testing.T) {
 			t.Fatalf("failed to read %s: %v", key, err)
 		}
 
-		if saved["title"] != "New title" || saved["document-key"] != nil {
+		if saved["title"] != "New title" || saved["document-key"] != nil || saved["source"] != "Not in the form" {
 			t.Errorf("%s: unexpected saved fields: %v", key, saved)
 		}
 	}

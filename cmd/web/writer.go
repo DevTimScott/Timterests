@@ -27,7 +27,7 @@ type WriterFormData struct {
 	Fields  templ.Component
 }
 
-func emptyFormData(docType string) WriterFormData {
+func emptyFormData(ctx context.Context, s storage.Storage, docType string) WriterFormData {
 	switch docType {
 	case "projects":
 		doc := model.Project{}
@@ -44,8 +44,18 @@ func emptyFormData(docType string) WriterFormData {
 	default:
 		doc := model.Note{}
 
-		return WriterFormData{Doc: doc.Document, DocType: "notes", Fields: NoteFormContent(&doc)}
+		return WriterFormData{Doc: doc.Document, DocType: "notes", Fields: NoteFormContent(&doc, allProjects(ctx, s))}
 	}
+}
+
+// allProjects returns every project a note can pick, or none if they can't be read.
+func allProjects(ctx context.Context, s storage.Storage) []model.Project {
+	projects, err := service.ListProjects(ctx, s, "all")
+	if err != nil {
+		log.Printf("allProjects: failed to list projects: %v", err)
+	}
+
+	return projects
 }
 
 // lastUpdated returns today's date for a note being edited, or nothing for a new one.
@@ -83,7 +93,7 @@ func WriterPageHandler(
 			return
 		}
 	} else {
-		data = emptyFormData(docType)
+		data = emptyFormData(r.Context(), s, docType)
 	}
 
 	err = renderHTML(w, r, http.StatusOK, WriterPage(data))
@@ -93,14 +103,14 @@ func WriterPageHandler(
 }
 
 // WriterFormHandler renders an empty form for docType, for the writer's type picker.
-func WriterFormHandler(w http.ResponseWriter, r *http.Request, docType string, a *auth.Auth) {
+func WriterFormHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, docType string, a *auth.Auth) {
 	if !a.IsAuthenticated(r) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 
 		return
 	}
 
-	err := renderHTML(w, r, http.StatusOK, WriterFormContent(emptyFormData(docType)))
+	err := renderHTML(w, r, http.StatusOK, WriterFormContent(emptyFormData(r.Context(), s, docType)))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "WriterFormHandler", "render")
 	}
@@ -113,51 +123,76 @@ func WriteDocumentHandler(w http.ResponseWriter, r *http.Request, s storage.Stor
 		return
 	}
 
-	formData, err := extractFormData(r)
+	_, err := saveDocument(r, s)
 	if err != nil {
-		HandleError(w, r, apperrors.ParseFormFailed(err), "WriteDocumentHandler", "extractForm")
-
-		return
-	}
-
-	docType, err := extractDocType(formData)
-	if err != nil {
-		HandleError(w, r, apperrors.BadRequest(err), "WriteDocumentHandler", "extractDocType")
-
-		return
-	}
-
-	yamlKey, err := documentKey(formData, docType)
-	if err != nil {
-		HandleError(w, r, apperrors.BadRequest(err), "WriteDocumentHandler", "documentKey")
-
-		return
-	}
-
-	mdKey := strings.TrimSuffix(yamlKey, ".yaml") + ".md"
-
-	meta, body, err := storage.RenderMarkdownDocument(formData)
-	if err != nil {
-		HandleError(w, r, apperrors.BadRequest(err), "WriteDocumentHandler", "renderDocument")
-
-		return
-	}
-
-	err = s.WriteFile(r.Context(), mdKey, body)
-	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "WriteDocumentHandler", "writeMd")
-
-		return
-	}
-
-	err = s.WriteFile(r.Context(), yamlKey, meta)
-	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "WriteDocumentHandler", "writeYaml")
+		HandleError(w, r, err, "WriteDocumentHandler", "saveDocument")
 
 		return
 	}
 
 	RedirectPage(w, "/writer")
+}
+
+// saveDocument writes the posted form to the document it names, or to a new one, and returns its key.
+func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppError) {
+	formData, err := extractFormData(r)
+	if err != nil {
+		return "", apperrors.ParseFormFailed(err)
+	}
+
+	docType, err := extractDocType(formData)
+	if err != nil {
+		return "", apperrors.BadRequest(err)
+	}
+
+	_, editing := formData["document-key"]
+
+	yamlKey, err := documentKey(formData, docType)
+	if err != nil {
+		return "", apperrors.BadRequest(err)
+	}
+
+	if editing {
+		err = keepOtherFields(r.Context(), s, yamlKey, formData)
+		if err != nil {
+			return "", apperrors.StorageFailed(err)
+		}
+	}
+
+	meta, body, err := storage.RenderMarkdownDocument(formData)
+	if err != nil {
+		return "", apperrors.BadRequest(err)
+	}
+
+	err = s.WriteFile(r.Context(), strings.TrimSuffix(yamlKey, ".yaml")+".md", body)
+	if err != nil {
+		return "", apperrors.StorageFailed(err)
+	}
+
+	err = s.WriteFile(r.Context(), yamlKey, meta)
+	if err != nil {
+		return "", apperrors.StorageFailed(err)
+	}
+
+	return yamlKey, nil
+}
+
+// keepOtherFields copies the fields the form doesn't show from the saved document, so an edit never drops them.
+func keepOtherFields(ctx context.Context, s storage.Storage, key string, formData map[string]any) error {
+	saved := map[string]any{}
+
+	err := s.GetPreparedFile(ctx, key, &saved)
+	if err != nil {
+		return fmt.Errorf("failed to read the saved document: %w", err)
+	}
+
+	for name, value := range saved {
+		if _, shown := formData[name]; !shown {
+			formData[name] = value
+		}
+	}
+
+	return nil
 }
 
 func loadRawDoc[T any, PT interface {
@@ -173,30 +208,19 @@ func loadRawDoc[T any, PT interface {
 	}
 
 	body, err := s.GetDocumentBodyRaw(ctx, key)
-	if err != nil {
-		log.Printf("loadRawDoc: failed to get raw body, leaving empty: %v", err)
-
-		body = ""
+	if err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return model.Content[T]{}, fmt.Errorf("failed to get raw body: %w", err)
 	}
 
-	return model.Content[T]{Doc: doc, Body: StripDocumentHeaders(body)}, nil
+	return model.Content[T]{Doc: doc, Body: body}, nil
 }
 
-// StripDocumentHeaders removes the "# Title\n## Subtitle\n\n" prefix that
-// MarkdownBody prepends, so the writer textarea shows only body content.
-func StripDocumentHeaders(raw string) string {
-	lines := strings.SplitN(raw, "\n", 4)
-	if len(lines) >= 2 &&
-		strings.HasPrefix(lines[0], "# ") &&
-		strings.HasPrefix(lines[1], "## ") {
-		if len(lines) == 4 {
-			return lines[3]
-		}
+// filledFormData returns the form for an existing document, with the title and subtitle taken off its Markdown.
+func filledFormData(doc model.Document, raw, docType string, fields templ.Component) WriterFormData {
+	subtitle, body := storage.SplitDocument(raw, doc.Subtitle)
+	doc.Subtitle = subtitle
 
-		return ""
-	}
-
-	return raw
+	return WriterFormData{Doc: doc, Body: body, DocType: docType, Fields: fields}
 }
 
 func getTypeContentRaw(ctx context.Context, docType, key string, id int, s storage.Storage) (WriterFormData, error) {
@@ -209,29 +233,28 @@ func getTypeContentRaw(ctx context.Context, docType, key string, id int, s stora
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "notes", Fields: NoteFormContent(&c.Doc)}, nil
+		return filledFormData(c.Doc.Document, c.Body, docType, NoteFormContent(&c.Doc, allProjects(ctx, s))), nil
 	case "projects":
 		c, err := loadRawDoc[model.Project](ctx, key, idStr, s)
 		if err != nil {
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "projects", Fields: ProjectFormContent(&c.Doc)}, nil
+		return filledFormData(c.Doc.Document, c.Body, docType, ProjectFormContent(&c.Doc)), nil
 	case "reading-list":
 		c, err := loadRawDoc[model.ReadingList](ctx, key, idStr, s)
 		if err != nil {
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "reading-list",
-			Fields: BookFormContent(&c.Doc)}, nil
+		return filledFormData(c.Doc.Document, c.Body, docType, BookFormContent(&c.Doc)), nil
 	case "letters":
 		c, err := loadRawDoc[model.Letter](ctx, key, idStr, s)
 		if err != nil {
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "letters", Fields: LetterFormContent(&c.Doc)}, nil
+		return filledFormData(c.Doc.Document, c.Body, docType, LetterFormContent(&c.Doc)), nil
 	default:
 		return WriterFormData{}, fmt.Errorf("unsupported document type: %s", docType)
 	}

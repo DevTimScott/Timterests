@@ -98,12 +98,7 @@ func DownloadNewDocumentHandler(w http.ResponseWriter, r *http.Request, a *auth.
 		downloadFilename = strings.TrimSuffix(filepath.Base(key), ".yaml") + ".md"
 	}
 
-	content, err := storage.MarkdownBody(title, subtitle, body)
-	if err != nil {
-		HandleError(w, r, apperrors.InternalServerError(err), "DownloadNewDocumentHandler", "render")
-
-		return
-	}
+	content := storage.MarkdownBody(title, subtitle, body)
 
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+downloadFilename+"\"")
 	w.Header().Set("Content-Type", "text/markdown")

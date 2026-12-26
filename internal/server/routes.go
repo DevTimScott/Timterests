@@ -134,7 +134,7 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	}))
 	mux.Handle("GET /writer", s.requireAuth(s.writerPage))
 	mux.Handle("GET /writer/form", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		web.WriterFormHandler(w, r, r.URL.Query().Get("document-type"), s.auth)
+		web.WriterFormHandler(w, r, *s.Storage, r.URL.Query().Get("document-type"), s.auth)
 	}))
 	mux.Handle("POST /write", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.WriteDocumentHandler(w, r, *s.Storage, s.auth)
