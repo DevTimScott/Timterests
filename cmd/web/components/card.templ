@@ -79,8 +79,8 @@ templ TagList(tags []string) {
 	}
 }
 
-// TagLinks renders tags as links to the documents under path that share them, marking the current one.
-templ TagLinks(path string, tags []string, current string) {
+// TagLinks renders tags as links to the documents under path that share them.
+templ TagLinks(path string, tags []string) {
 	if len(tags) > 0 {
 		<ul class="tag-list" aria-label="Tags" hx-boost="true">
 			for _, tag := range tags {
@@ -88,9 +88,6 @@ templ TagLinks(path string, tags []string, current string) {
 					<a
 						href={ templ.SafeURL(path + "?tag=" + url.QueryEscape(tag)) }
 						class="card-tag tag-link"
-						if tag == current {
-							aria-current="true"
-						}
 					>{ tag }</a>
 				</li>
 			}

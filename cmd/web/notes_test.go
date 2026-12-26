@@ -63,12 +63,12 @@ func TestNoteListRendering(t *testing.T) {
 		if doc.Find(`a.card-container`).Length() == 0 {
 			t.Error("expected at least one note to be rendered, but none were")
 		}
-		// Expect every tag to stay listed, with only the selected one marked.
-		if got := doc.Find(`a.tag-link`).Length(); got != 2 {
-			t.Errorf("expected 2 tag links, got %d", got)
+		// Expect every tag to stay listed, with the selected one picked.
+		if got := doc.Find(`#tag-filter option`).Length(); got != 3 {
+			t.Errorf("expected All and 2 tags, got %d options", got)
 		}
 
-		if got := doc.Find(`a.tag-link[aria-current]`).Text(); got != tag {
+		if got := doc.Find(`#tag-filter option[selected]`).AttrOr("value", ""); got != tag {
 			t.Errorf("expected selected tag %q, got %q", tag, got)
 		}
 	})
