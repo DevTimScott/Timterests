@@ -147,7 +147,7 @@ func TestNoteLastUpdated(t *testing.T) {
 
 		note := model.Note{Date: "2026-01-01", Updated: updated}
 
-		err := web.NoteDisplay(note, model.DisplayContent{}).Render(t.Context(), &page)
+		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(t.Context(), &page)
 		if err != nil {
 			t.Fatalf("failed to render note: %v", err)
 		}

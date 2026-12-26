@@ -226,7 +226,7 @@ func TestProjectRepositoryRendering(t *testing.T) {
 
 		var buf bytes.Buffer
 
-		err := web.ProjectDisplay(dc, repository, "", nil).Render(context.Background(), &buf)
+		err := web.ProjectDisplay(dc, repository, "", nil, nil).Render(context.Background(), &buf)
 		if err != nil {
 			t.Fatalf("failed to render ProjectDisplay: %v", err)
 		}

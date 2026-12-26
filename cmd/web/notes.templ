@@ -60,7 +60,7 @@ templ NotesList(notes []model.Note) {
     </ul>
 }
 
-templ NotePage(note model.Note, dc model.DisplayContent) {
+templ NotePage(note model.Note, dc model.DisplayContent, project model.Project) {
 	@Base("notes", MetaProps{
 		Description: noteDescription(note),
 		PageType:    "article",
@@ -68,11 +68,11 @@ templ NotePage(note model.Note, dc model.DisplayContent) {
 		URL:         "/notes/" + note.Slug(),
 		JSONLD:      buildNoteJSONLD(note),
 	}) {
-		@NoteDisplay(note, dc)
+		@NoteDisplay(note, dc, project)
 	}
 }
 
-templ NoteDisplay(note model.Note, dc model.DisplayContent) {
+templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Project) {
 	<article id="note-container" class="detail note-detail">
 		<div class="detail-main">
 			<div class="detail-body">
@@ -81,6 +81,12 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent) {
 		</div>
 		<aside class="detail-aside" aria-label="Note details">
 			<dl class="detail-facts">
+				if project.Title != "" {
+					<div>
+						<dt>Project</dt>
+						<dd><a href={ templ.SafeURL("/projects/" + project.Slug()) } class="detail-link" hx-boost="true">{ project.Title }</a></dd>
+					</div>
+				}
 				if note.Date != "" {
 					<div>
 						<dt>Created</dt>

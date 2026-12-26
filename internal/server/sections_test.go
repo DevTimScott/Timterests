@@ -178,6 +178,29 @@ func TestFooterLinksRSSOnlyWithPublicNotes(t *testing.T) {
 	}
 }
 
+func TestNotesAndProjectsLinkOnlyWhenBothPublic(t *testing.T) {
+	for settings, want := range map[string]bool{
+		"notes: public\nprojects: public\n": true, "notes: public\n": false, "projects: public\n": false,
+	} {
+		handler := newServerWithSettings(t, settings)
+
+		note := get(t, handler, "/notes/test-note", nil).Body.String()
+		if got := strings.Contains(note, `<a href="/projects/timterests"`); got != want {
+			t.Errorf("settings %q: note links its project = %t, want %t", settings, got, want)
+		}
+
+		project := get(t, handler, "/projects/timterests", nil).Body.String()
+		if got := strings.Contains(project, `href="/notes/test-note"`); got != want {
+			t.Errorf("settings %q: project links its note = %t, want %t", settings, got, want)
+		}
+
+		other := get(t, handler, "/projects/test-project", nil).Body.String()
+		if strings.Contains(other, "Notes from this project") {
+			t.Errorf("settings %q: project without notes shows a notes section", settings)
+		}
+	}
+}
+
 func TestLettersCanBeMadePublic(t *testing.T) {
 	handler := newServerWithSettings(t, "letters: public\n")
 
