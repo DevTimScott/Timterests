@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"slices"
-	"strings"
 
 	"timterests/cmd/web/components"
 	apperrors "timterests/internal/errors"
@@ -17,27 +16,24 @@ import (
 	"timterests/internal/storage"
 )
 
-// NotesYear holds the notes about one year's work.
+// NotesYear holds the notes from one year.
 type NotesYear struct {
 	Year  string
 	Notes []model.Note
 }
 
-// notesByYear groups notes by the year of the work, newest year first, keeping their order within a year.
+// notesByYear groups notes, which are sorted by date, under the year of each one's date.
 func notesByYear(notes []model.Note) []NotesYear {
 	var years []NotesYear
 
 	for _, note := range notes {
-		i := slices.IndexFunc(years, func(year NotesYear) bool { return year.Year == note.WorkYear() })
-		if i < 0 {
-			i = len(years)
-			years = append(years, NotesYear{Year: note.WorkYear()})
+		if len(years) == 0 || years[len(years)-1].Year != note.Year() {
+			years = append(years, NotesYear{Year: note.Year()})
 		}
 
-		years[i].Notes = append(years[i].Notes, note)
+		last := &years[len(years)-1]
+		last.Notes = append(last.Notes, note)
 	}
-
-	slices.SortFunc(years, func(a, b NotesYear) int { return strings.Compare(b.Year, a.Year) })
 
 	return years
 }

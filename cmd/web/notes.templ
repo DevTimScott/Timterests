@@ -94,12 +94,6 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Projec
 						<dd><a href={ templ.SafeURL("/projects/" + project.Slug()) } class="detail-link" hx-boost="true">{ project.Title }</a></dd>
 					</div>
 				}
-				if note.WorkYear() != note.CreatedYear() {
-					<div>
-						<dt>From</dt>
-						<dd><time datetime={ note.WorkYear() }>{ note.WorkYear() }</time></dd>
-					</div>
-				}
 				if note.Date != "" {
 					<div>
 						<dt>Created</dt>

@@ -134,28 +134,11 @@ func TestNoteRendering(t *testing.T) {
 	})
 }
 
-func TestNoteYearOfTheWork(t *testing.T) {
-	for year, want := range map[string]bool{"": false, "2026": false, "2023": true} {
-		var page strings.Builder
-
-		note := model.Note{Date: "2026-01-01", Year: year}
-
-		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(context.Background(), &page)
-		if err != nil {
-			t.Fatalf("failed to render note: %v", err)
-		}
-
-		if got := strings.Contains(page.String(), "<dt>From</dt>"); got != want {
-			t.Errorf("year %q: From shown = %t, want %t", year, got, want)
-		}
-	}
-}
-
 func TestNotesGroupedByYear(t *testing.T) {
 	s := storagetest.New(t, t.TempDir())
 
 	for name, meta := range map[string]string{
-		"old-work": "title: Old work\ndate: \"2026-06-01\"\nyear: 2023\n",
+		"old-work": "title: Old work\ndate: \"2023-06-01\"\n",
 		"new-work": "title: New work\ndate: \"2027-01-01\"\n",
 		"mid-work": "title: Mid work\ndate: \"2026-01-01\"\n",
 	} {
