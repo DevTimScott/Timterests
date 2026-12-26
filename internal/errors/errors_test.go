@@ -128,8 +128,6 @@ func TestSeverityConstructors(t *testing.T) {
 		wantSev  apperrors.Severity
 	}{
 		{"Unauthorized", apperrors.Unauthorized(nil), "UNAUTHORIZED", apperrors.SeverityWarning},
-		{"Forbidden", apperrors.Forbidden(), "FORBIDDEN", apperrors.SeverityWarning},
-		{"LoginFailed", apperrors.LoginFailed(nil), "LOGIN_FAILED", apperrors.SeverityWarning},
 		{"PanicRecovered", apperrors.PanicRecovered(nil), "PANIC_RECOVERED", apperrors.SeverityCritical},
 		{"RenderFailed", apperrors.RenderFailed(nil), "RENDER_FAILED", apperrors.SeverityError},
 		{"ParseFormFailed", apperrors.ParseFormFailed(nil), "PARSE_FORM_FAILED", apperrors.SeverityWarning},
@@ -213,15 +211,15 @@ func TestLogError(t *testing.T) {
 	})
 
 	t.Run("logs error without underlying error omits colon suffix", func(t *testing.T) {
-		err := apperrors.Forbidden()
+		err := apperrors.Unauthorized(nil)
 
 		output := captureLogOutput(func() { apperrors.LogError(err) })
 
-		if !strings.Contains(output, "FORBIDDEN") {
-			t.Errorf("expected FORBIDDEN in output, got: %s", output)
+		if !strings.Contains(output, "UNAUTHORIZED") {
+			t.Errorf("expected UNAUTHORIZED in output, got: %s", output)
 		}
 
-		if strings.Contains(output, "You don't have permission to perform this action.:") {
+		if strings.Contains(output, "Authentication required.:") {
 			t.Error("message should not have trailing colon when there is no underlying error")
 		}
 	})
