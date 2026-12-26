@@ -105,13 +105,6 @@ func (s *Server) registerSectionRoutes(mux *http.ServeMux) {
 		web.GetReadingListBook(w, r, *s.Storage, r.PathValue("slug"))
 	}))
 
-	mux.Handle("GET /about", s.section("about", func(w http.ResponseWriter, r *http.Request) {
-		web.AboutHandler(w, r, *s.Storage)
-	}))
-	mux.Handle("GET /about/tab", s.section("about", func(w http.ResponseWriter, r *http.Request) {
-		web.AboutTabHandler(w, r, *s.Storage, r.URL.Query().Get("tab"))
-	}))
-
 	mux.Handle("GET /letters", s.section("letters", func(w http.ResponseWriter, r *http.Request) {
 		web.LettersPageHandler(w, r, *s.Storage, r.URL.Query().Get("tag"), r.URL.Query().Get("design"))
 	}))

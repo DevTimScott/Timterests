@@ -181,8 +181,6 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 		"/reading-list",
 		"/login",
 		"/sitemap.xml",
-		"/about",
-		"/about/tab?tab=skills",
 		"/notes/list",
 		"/projects/list",
 		"/reading-list/list",

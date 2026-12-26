@@ -61,7 +61,6 @@ func SitemapHandler(w http.ResponseWriter, r *http.Request, s storage.Storage) {
 		{Loc: "/notes", Priority: "0.9", ChangeFreq: "weekly", LastMod: now},
 		{Loc: "/projects", Priority: "0.9", ChangeFreq: "monthly", LastMod: now},
 		{Loc: "/reading-list", Priority: "0.7", ChangeFreq: "monthly", LastMod: now},
-		{Loc: "/about", Priority: "0.8", ChangeFreq: "monthly", LastMod: now},
 	} {
 		if visible.IsPublic(strings.TrimPrefix(p.Loc, "/")) {
 			p.Loc = baseURL + p.Loc
