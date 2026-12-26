@@ -9,6 +9,7 @@ import (
 	"timterests/cmd/web"
 	"timterests/internal/model"
 	"timterests/internal/service"
+	"timterests/internal/storage/storagetest"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -55,10 +56,6 @@ func TestNoteListRendering(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to read template: %v", err)
 		}
-		// Expect the page-list to be rendered.
-		if doc.Find(`ul#page-list`).Length() == 0 {
-			t.Error("expected page-list element to be rendered, but it wasn't")
-		}
 		// Expect at least one note to be rendered.
 		if doc.Find(`a.card-container`).Length() == 0 {
 			t.Error("expected at least one note to be rendered, but none were")
@@ -86,10 +83,6 @@ func TestNoteListRendering(t *testing.T) {
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
 			t.Fatalf("failed to read template: %v", err)
-		}
-		// Expect the page-list to be rendered.
-		if doc.Find(`ul#page-list`).Length() == 0 {
-			t.Error("expected page-list element to be rendered, but it wasn't")
 		}
 		// Expect no notes to be rendered.
 		if doc.Find(`a.card-container`).Length() > 0 {
@@ -139,6 +132,58 @@ func TestNoteRendering(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestNoteYearOfTheWork(t *testing.T) {
+	for year, want := range map[string]bool{"": false, "2026": false, "2023": true} {
+		var page strings.Builder
+
+		note := model.Note{Date: "2026-01-01", Year: year}
+
+		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(context.Background(), &page)
+		if err != nil {
+			t.Fatalf("failed to render note: %v", err)
+		}
+
+		if got := strings.Contains(page.String(), "<dt>From</dt>"); got != want {
+			t.Errorf("year %q: From shown = %t, want %t", year, got, want)
+		}
+	}
+}
+
+func TestNotesGroupedByYear(t *testing.T) {
+	s := storagetest.New(t, t.TempDir())
+
+	for name, meta := range map[string]string{
+		"old-work": "title: Old work\ndate: \"2026-06-01\"\nyear: 2023\n",
+		"new-work": "title: New work\ndate: \"2027-01-01\"\n",
+		"mid-work": "title: Mid work\ndate: \"2026-01-01\"\n",
+	} {
+		for ext, content := range map[string]string{".yaml": meta, ".md": "Body"} {
+			err := s.WriteFile(context.Background(), "notes/"+name+ext, []byte(content))
+			if err != nil {
+				t.Fatalf("failed to write note: %v", err)
+			}
+		}
+	}
+
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
+	rec := httptest.NewRecorder()
+
+	web.NotesPageHandler(rec, req, *s, "")
+
+	doc, err := goquery.NewDocumentFromReader(rec.Body)
+	if err != nil {
+		t.Fatalf("failed to read template: %v", err)
+	}
+
+	if got := doc.Find(".notes-year > h2").Text(); got != "202720262023" {
+		t.Errorf("year headings = %q, want 2027, 2026, 2023", got)
+	}
+
+	if got := doc.Find(".notes-year").Last().Text(); !strings.Contains(got, "Old work") {
+		t.Errorf("expected Old work under 2023, got %q", got)
+	}
 }
 
 func TestNoteLastUpdated(t *testing.T) {
