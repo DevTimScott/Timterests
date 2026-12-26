@@ -6,9 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
 	"timterests/cmd/web"
 	"timterests/internal/model"
+	"timterests/internal/sections"
+	"timterests/internal/storage/storagetest"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -35,6 +39,50 @@ func TestHomeHandler(t *testing.T) {
 			t.Error("expected title element to be rendered")
 		}
 	})
+}
+
+func TestHomeShowsLatestNotesAndTimterestsFirst(t *testing.T) {
+	s := storagetest.New(t, t.TempDir())
+
+	files := map[string]string{}
+	for i := 1; i <= 6; i++ {
+		files[fmt.Sprintf("notes/note-%d", i)] = fmt.Sprintf("title: Note %d\ndate: \"2026-0%d-01\"\n", i, i)
+	}
+
+	for _, title := range []string{"Alpha", "Beta", "Gamma", "Timterests"} {
+		files["projects/"+strings.ToLower(title)] = "title: " + title + "\n"
+	}
+
+	for name, meta := range files {
+		for ext, content := range map[string]string{".yaml": meta, ".md": "Body"} {
+			err := s.WriteFile(t.Context(), name+ext, []byte(content))
+			if err != nil {
+				t.Fatalf("failed to write %s: %v", name, err)
+			}
+		}
+	}
+
+	ctx := sections.WithSettings(t.Context(), sections.Settings{"notes": sections.Public, "projects": sections.Public})
+	rec := httptest.NewRecorder()
+
+	web.HomeHandler(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), *s)
+
+	doc, err := goquery.NewDocumentFromReader(rec.Body)
+	if err != nil {
+		t.Fatalf("failed to parse response: %v", err)
+	}
+
+	for list, want := range map[string][]string{
+		".home-notes": {"Note 6", "Note 5", "Note 4", "Note 3", "Note 2"},
+		".card-grid":  {"Timterests", "Alpha", "Beta"},
+	} {
+		got := doc.Find(list + " .card-container").Map(func(_ int, card *goquery.Selection) string {
+			return card.AttrOr("aria-label", "")
+		})
+		if !slices.Equal(got, want) {
+			t.Errorf("%s shows %v, want %v", list, got, want)
+		}
+	}
 }
 
 func TestRecentNotes(t *testing.T) {

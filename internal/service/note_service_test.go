@@ -106,26 +106,6 @@ func TestGetNote(t *testing.T) {
 	})
 }
 
-func TestGetLatestNote(t *testing.T) {
-	ctx := context.Background()
-	s := testSetup(t, ctx)
-
-	t.Run("returns the most recent note", func(t *testing.T) {
-		note, err := service.GetLatestNote(ctx, *s)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-
-		if note.Title == "" {
-			t.Error("expected latest note title to be populated, got empty string")
-		}
-
-		if note.Date == "" {
-			t.Error("expected latest note date to be populated, got empty string")
-		}
-	})
-}
-
 func TestFormatNoteDateForFilename(t *testing.T) {
 	tests := []struct {
 		input    string

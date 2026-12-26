@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"slices"
@@ -83,27 +82,4 @@ func GetProject(ctx context.Context, s storage.Storage, key string, id int) (*mo
 	}
 
 	return project, nil
-}
-
-// GetFeaturedProject retrieves the project whose title matches featuredProjectTitle.
-// Returns an error if no match is found.
-func GetFeaturedProject(ctx context.Context, s storage.Storage, featuredProjectTitle string) (*model.Project, error) {
-	projects, err := ListProjects(ctx, s, "all")
-	if err != nil {
-		return nil, err
-	}
-
-	if len(projects) == 0 {
-		return nil, errors.New("no projects found")
-	}
-
-	for _, project := range projects {
-		if project.Title == featuredProjectTitle {
-			p := project
-
-			return &p, nil
-		}
-	}
-
-	return nil, fmt.Errorf("no project matched the featured project title %q", featuredProjectTitle)
 }
