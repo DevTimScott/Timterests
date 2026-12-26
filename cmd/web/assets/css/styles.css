@@ -542,6 +542,15 @@ a:hover {
   color: var(--tag-text);
 }
 
+.tag-link {
+  padding: 0.2rem 0.6rem;
+}
+
+.tag-link:hover {
+  color: var(--text);
+  border-color: var(--tag-text);
+}
+
 .tag-container,
 .tag-list {
   display: flex;
@@ -886,7 +895,8 @@ a:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.header-controls > div {
+.header-controls > div,
+.note-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

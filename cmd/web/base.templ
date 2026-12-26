@@ -251,6 +251,9 @@ templ Base(activePage string, metas ...MetaProps) {
 						if showSection(ctx, "letters", activePage) {
 							<a href="/letters" class="nav-footer-link">Letters</a>
 						}
+						if sections.FromContext(ctx).IsPublic("notes") {
+							<a href="/rss.xml" class="nav-footer-link" hx-boost="false">RSS</a>
+						}
 						<a href="/admin" class="nav-footer-link">Admin</a>
 						if isAdminPage(ctx, activePage) {
 							<a href="/admin/documents" class="nav-footer-link">Documents</a>

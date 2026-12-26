@@ -7,6 +7,31 @@ import (
 	"timterests/cmd/web/components"
 )
 
+func TestTagLinks(t *testing.T) {
+	html := render(t, components.TagLinks("/notes", []string{"C# & Go", "AWS"}))
+
+	for _, want := range []string{`href="/notes?tag=C%23+%26+Go"`, `href="/notes?tag=AWS"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("TagLinks missing %q in %s", want, html)
+		}
+	}
+}
+
+func TestFilterSelect(t *testing.T) {
+	options := []components.FilterOption{{Value: "go", Label: "Go", Count: 12}, {Value: "aws", Label: "AWS", Count: 3}}
+	html := render(t, components.FilterSelect("tag", "Tag", options, "aws"))
+
+	for _, want := range []string{`name="tag"`, `<option value="">All</option>`, "Go (12)", `value="aws" selected`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("FilterSelect missing %q in %s", want, html)
+		}
+	}
+
+	if got := strings.Count(html, " selected"); got != 1 {
+		t.Errorf("expected 1 selected option, got %d", got)
+	}
+}
+
 func TestFilterTags(t *testing.T) {
 	t.Parallel()
 

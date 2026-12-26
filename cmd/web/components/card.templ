@@ -1,5 +1,7 @@
 package components
 
+import "net/url"
+
 type Card struct {
 	Title     string
 	Subtitle  string
@@ -72,6 +74,22 @@ templ TagList(tags []string) {
 		<ul class="tag-list" aria-label="Tags">
 			for _, tag := range tags {
 				<li class="card-tag">{ tag }</li>
+			}
+		</ul>
+	}
+}
+
+// TagLinks renders tags as links to the documents under path that share them.
+templ TagLinks(path string, tags []string) {
+	if len(tags) > 0 {
+		<ul class="tag-list" aria-label="Tags" hx-boost="true">
+			for _, tag := range tags {
+				<li>
+					<a
+						href={ templ.SafeURL(path + "?tag=" + url.QueryEscape(tag)) }
+						class="card-tag tag-link"
+					>{ tag }</a>
+				</li>
 			}
 		</ul>
 	}

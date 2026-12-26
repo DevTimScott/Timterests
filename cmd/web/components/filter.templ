@@ -30,6 +30,26 @@ templ FilterTags(get string, tags []string) {
 	</select>
 }
 
+// FilterOption is one choice in a filter dropdown, with how many documents it matches.
+type FilterOption struct {
+	Value string
+	Label string
+	Count int
+}
+
+// FilterSelect renders a labelled dropdown of options under All, with the current one picked.
+templ FilterSelect(name, label string, options []FilterOption, current string) {
+	<label class="filter-label" for={ name + "-filter" }>{ label }</label>
+	<select id={ name + "-filter" } class="filter-select" name={ name }>
+		<option value="">All</option>
+		for _, option := range options {
+			<option value={ option.Value } selected?={ option.Value == current }>
+				{ option.Label } ({ strconv.Itoa(option.Count) })
+			</option>
+		}
+	</select>
+}
+
 templ FilterDesign(get string, currentDesign string) {
 	<div class="view-options" role="group" aria-label="Layout">
 		<input type="hidden" name="design" value={ designOrList(currentDesign) }/>

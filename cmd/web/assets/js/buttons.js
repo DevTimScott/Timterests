@@ -40,3 +40,13 @@ function initNavToggle() {
 document.addEventListener('DOMContentLoaded', initNavToggle);
 window.addEventListener('pageshow', initNavToggle);
 document.addEventListener('htmx:afterSwap', initNavToggle);
+
+// Leave filters set to All out of the address.
+document.addEventListener('htmx:configRequest', function (event) {
+    if (!event.target.matches('.note-filters')) return;
+
+    const parameters = event.detail.parameters;
+    Object.keys(parameters).forEach(name => {
+        if (parameters[name] === '') delete parameters[name];
+    });
+});
