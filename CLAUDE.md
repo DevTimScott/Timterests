@@ -11,6 +11,7 @@ make test       # Run all tests with verbose output (go test ./... -v)
 make watch      # Live reload with air
 make coverage   # Coverage report excluding generated _templ.go files
 make clean      # Remove binary and tmp files
+make shots      # Screenshot each page at phone, desktop and ultra-wide, light and dark, into shots/
 ```
 
 Run a single test:

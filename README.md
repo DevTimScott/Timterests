@@ -77,6 +77,12 @@ Clean up binary from the last build:
 make clean
 ```
 
+Screenshot every page at phone, desktop and ultra-wide sizes, in light and dark, into `shots/` (needs Google Chrome). See [docs/screenshots.md](docs/screenshots.md):
+
+```bash
+make shots
+```
+
 Regenerate the architecture diagrams in `docs/architecture/` (needs Graphviz and uv):
 
 ```bash
@@ -89,13 +95,13 @@ The app runs on Lambda (arm64) behind CloudFront, using the [Lambda Web Adapter]
 
 On CI success on `main`, `.github/workflows/deploy.yml` assumes the deploy role over GitHub OIDC (no AWS keys), pushes the image to ECR tagged with the commit SHA, updates the function and smoke tests `/health`, putting the previous image back if the smoke test fails. It only runs for pushes to this repo, never a fork's branch. The deploy role needs `lambda:GetFunction` and `lambda:UpdateFunctionCode` on the function, plus push to the repository. It reads these repository variables:
 
-| Variable               | Purpose                         |
-| ---------------------- | ------------------------------- |
-| `AWS_DEPLOY_ROLE_ARN`  | OIDC deploy role                |
-| `AWS_REGION`           | Region of the function and ECR  |
-| `ECR_REPOSITORY`       | ECR repository name             |
-| `LAMBDA_FUNCTION_NAME` | Function to update              |
-| `SITE_URL`             | Public URL for the smoke test   |
+| Variable               | Purpose                        |
+| ---------------------- | ------------------------------ |
+| `AWS_DEPLOY_ROLE_ARN`  | OIDC deploy role               |
+| `AWS_REGION`           | Region of the function and ECR |
+| `ECR_REPOSITORY`       | ECR repository name            |
+| `LAMBDA_FUNCTION_NAME` | Function to update             |
+| `SITE_URL`             | Public URL for the smoke test  |
 
 The deploy only swaps the image. Configuration lives with the function:
 
