@@ -44,7 +44,7 @@ func emptyFormData(docType string) WriterFormData {
 	default:
 		doc := model.Note{}
 
-		return WriterFormData{Doc: doc.Document, DocType: "articles", Fields: ArticleFormContent(&doc)}
+		return WriterFormData{Doc: doc.Document, DocType: "articles", Fields: NoteFormContent(&doc)}
 	}
 }
 
@@ -215,7 +215,7 @@ func getTypeContentRaw(ctx context.Context, docType, key string, id int, s stora
 			return WriterFormData{}, err
 		}
 
-		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "articles", Fields: ArticleFormContent(&c.Doc)}, nil
+		return WriterFormData{Doc: c.Doc.Document, Body: c.Body, DocType: "articles", Fields: NoteFormContent(&c.Doc)}, nil
 	case "projects":
 		c, err := loadRawDoc[model.Project](ctx, key, idStr, s)
 		if err != nil {
@@ -292,14 +292,14 @@ func generateSlug(formData map[string]any, docType string) (string, error) {
 	sanitizedTitle := storage.SanitizeFilename(title)
 
 	if docType == "articles" {
-		articleDate, ok := formData["date"].(string)
+		noteDate, ok := formData["date"].(string)
 		if !ok {
 			return "", errors.New("invalid date in form data")
 		}
 
-		articleDate = service.FormatNoteDateForFilename(articleDate)
+		noteDate = service.FormatNoteDateForFilename(noteDate)
 
-		return fmt.Sprintf("%s-%s", sanitizedTitle, articleDate), nil
+		return fmt.Sprintf("%s-%s", sanitizedTitle, noteDate), nil
 	}
 
 	err := model.ValidateSlug(sanitizedTitle)

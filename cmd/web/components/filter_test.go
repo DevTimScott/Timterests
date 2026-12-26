@@ -13,7 +13,7 @@ func TestFilterTags(t *testing.T) {
 	t.Run("renders all tag options plus All", func(t *testing.T) {
 		t.Parallel()
 
-		html := render(t, components.FilterTags("/articles", []string{"go", "rust", "python"}))
+		html := render(t, components.FilterTags("/notes", []string{"go", "rust", "python"}))
 
 		for _, want := range []string{
 			"filter-select",
@@ -22,7 +22,7 @@ func TestFilterTags(t *testing.T) {
 			`value="go"`,
 			`value="rust"`,
 			`value="python"`,
-			`hx-get="/articles"`,
+			`hx-get="/notes"`,
 			`name="tag"`,
 		} {
 			if !strings.Contains(html, want) {
@@ -70,7 +70,7 @@ func TestFilterDesign(t *testing.T) {
 	t.Run("list design is active by default", func(t *testing.T) {
 		t.Parallel()
 
-		html := render(t, components.FilterDesign("/articles", "list"))
+		html := render(t, components.FilterDesign("/notes", "list"))
 
 		if !strings.Contains(html, "view-options") {
 			t.Error("expected view-options container")
@@ -89,7 +89,7 @@ func TestFilterDesign(t *testing.T) {
 	t.Run("empty design defaults to list active", func(t *testing.T) {
 		t.Parallel()
 
-		html := render(t, components.FilterDesign("/articles", ""))
+		html := render(t, components.FilterDesign("/notes", ""))
 
 		if !strings.Contains(html, `"design": "list"`) {
 			t.Error("expected list design hx-vals")

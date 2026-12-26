@@ -78,10 +78,10 @@ func get(t *testing.T, handler http.Handler, path string, cookie *http.Cookie) *
 }
 
 func TestHiddenSectionIs404AndNeverStored(t *testing.T) {
-	handler := newServerWithSettings(t, "articles: admin\n")
+	handler := newServerWithSettings(t, "notes: admin\n")
 	cookie := adminCookie(t)
 
-	for _, path := range []string{"/articles", "/articles/list", "/articles/test-note", "/rss.xml", "/letters"} {
+	for _, path := range []string{"/notes", "/notes/list", "/notes/test-note", "/rss.xml", "/letters"} {
 		t.Run(path, func(t *testing.T) {
 			rec := get(t, handler, path, nil)
 			if rec.Code != http.StatusNotFound {
@@ -108,7 +108,7 @@ func TestHiddenSectionLeavesPublicPages(t *testing.T) {
 	handler := newServerWithSettings(t, "projects: public\n")
 
 	home := get(t, handler, "/", nil).Body.String()
-	if strings.Contains(home, `href="/articles"`) || strings.Contains(home, `href="/rss.xml"`) {
+	if strings.Contains(home, `href="/notes"`) || strings.Contains(home, `href="/rss.xml"`) {
 		t.Error("expected the home page and nav not to link a hidden section or its feed")
 	}
 
@@ -117,7 +117,7 @@ func TestHiddenSectionLeavesPublicPages(t *testing.T) {
 	}
 
 	sitemap := get(t, handler, "/sitemap.xml", nil).Body.String()
-	if strings.Contains(sitemap, "/articles") {
+	if strings.Contains(sitemap, "/notes") {
 		t.Error("expected the sitemap to leave out a hidden section")
 	}
 }
@@ -128,7 +128,7 @@ func TestSectionsAreHiddenUnlessSetPublic(t *testing.T) {
 	for path, want := range map[string]int{
 		"/":         http.StatusOK,
 		"/projects": http.StatusOK,
-		"/articles": http.StatusNotFound,
+		"/notes":    http.StatusNotFound,
 		"/letters":  http.StatusNotFound,
 	} {
 		if rec := get(t, handler, path, nil); rec.Code != want {
@@ -150,7 +150,7 @@ func TestMissingSettingsLeaveOnlyHome(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/articles", "/projects", "/reading-list", "/about", "/letters", "/letters/list", "/letters/test-letter",
+		"/notes", "/projects", "/reading-list", "/about", "/letters", "/letters/list", "/letters/test-letter",
 	} {
 		if rec := get(t, handler, path, nil); rec.Code != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404 with no settings file", path, rec.Code)
@@ -174,7 +174,7 @@ func TestLettersCanBeMadePublic(t *testing.T) {
 func TestAdminCanHideASection(t *testing.T) {
 	handler := newServerWithSettings(t, "")
 
-	form := url.Values{"articles": {"admin"}, "projects": {"public"}, "reading-list": {"public"},
+	form := url.Values{"notes": {"admin"}, "projects": {"public"}, "reading-list": {"public"},
 		"about": {"public"}, "letters": {"admin"}}
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/admin/sections",
 		strings.NewReader(form.Encode()))
@@ -188,7 +188,7 @@ func TestAdminCanHideASection(t *testing.T) {
 		t.Fatalf("save: status %d, want 200 with the form", rec.Code)
 	}
 
-	if rec := get(t, handler, "/articles", nil); rec.Code != http.StatusNotFound {
-		t.Errorf("/articles after hiding: status = %d, want 404", rec.Code)
+	if rec := get(t, handler, "/notes", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("/notes after hiding: status = %d, want 404", rec.Code)
 	}
 }

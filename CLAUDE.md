@@ -17,7 +17,7 @@ make shots      # Screenshot each page at phone, desktop and ultra-wide, light a
 Run a single test:
 
 ```bash
-go test ./cmd/web/ -run TestArticlesPageHandler -v
+go test ./cmd/web/ -run TestNotesPageHandler -v
 ```
 
 **Important**: `templ generate` must be run before building or testing when `.templ` files have changed. `make build` handles this automatically; running `go test` or `go build` directly will use stale generated files.
@@ -38,16 +38,16 @@ cmd/api/main.go → internal/server/server.go (NewServer)
 ### Key Packages
 
 - **`cmd/web/`** — HTTP handlers and Templ templates. Each content type has a `*.go` (handler logic), `*.templ` (template source), and generated `*_templ.go`. **Never edit `_templ.go` files directly.**
-- **`internal/server/`** — HTTP server setup and route registration. Routes pass `storage.Storage` and `auth.Auth` into handlers. `RegisterRoutes` calls one `register*Routes` function per area (home, sections, admin, auth, site) on the standard library mux. Every pattern names its method (`GET /articles/{slug}`, `POST /admin/sections`), so handlers don't check it. Any other path or method gets the not-found page.
+- **`internal/server/`** — HTTP server setup and route registration. Routes pass `storage.Storage` and `auth.Auth` into handlers. `RegisterRoutes` calls one `register*Routes` function per area (home, sections, admin, auth, site) on the standard library mux. Every pattern names its method (`GET /notes/{slug}`, `POST /admin/sections`), so handlers don't check it. Any other path or method gets the not-found page.
 - **`internal/storage/`** — S3 storage. Each document is a `.yaml` metadata file plus a `.md` body, converted to HTML at read time.
 - **`internal/model/`** — Shared `Document` struct (`title`, `subtitle`, `body`, `tags`) embedded by all content types via `yaml:",inline"`.
 - **`internal/auth/`** — Cookie-based sessions (gorilla/sessions). Sign-in is Google via an Amazon Cognito user pool; `oidc.go` performs the handshake and admits only members of the pool's `admins` group. There is no user database.
 
 ### Content Types
 
-Four content types all embed `model.Document`: `Article` (has `date`), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{articles,projects,reading-list,letters}/` in the S3 bucket. The site calls articles "Notes"; the code, bucket and URLs still say `articles`.
+Four content types all embed `model.Document`: `Note` (has `date`), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{articles,projects,reading-list,letters}/` in the S3 bucket. Notes were once called articles, and the bucket folder still is. Old `/articles` links redirect to `/notes`.
 
-Each document's URL is its filename slug under its type, e.g. `/articles/building-timterests-2026-03-01`, from `Document.Slug()`. `list` is reserved for the list fragment, so the writer and upload reject it (`model.ValidateSlug`). The list position (`Document.ID`) shifts as documents are added, so never put it in a link.
+Each document's URL is its filename slug under its type, e.g. `/notes/building-timterests-2026-03-01`, from `Document.Slug()`. `list` is reserved for the list fragment, so the writer and upload reject it (`model.ValidateSlug`). The list position (`Document.ID`) shifts as documents are added, so never put it in a link.
 
 ### HTMX Pattern
 
@@ -55,14 +55,14 @@ One URL, one response. Handlers never branch on `HX-Request`, because CloudFront
 
 - **Navigation:** page-to-page links use `hx-boost` against the real full-page URLs (cards, nav and footer), so a click and a deep link get the same page. Forms are not boosted. Sign-out is a `POST /logout` so no outside link can sign an admin out.
 - **POST bodies:** CloudFront signs requests to the function URL, so every POST must carry `x-amz-content-sha256`, the hex SHA-256 of its body. `assets/js/signed-requests.js` adds it to every htmx request, and `downloadForm` does the same for the writer's Download button. A plain HTML POST form can't send the header, so every POST goes through htmx (`hx-post`). Handlers that end on another page reply with `web.RedirectPage`, which sends `HX-Redirect`. Read-only forms such as Edit use GET.
-- **In-page updates:** each gets its own fragment route, and `hx-get` points at it: `/articles/list`, `/projects/list`, `/reading-list/list`, `/letters/list`, `/about/tab?tab=`, `/admin/documents/table` and `/writer/form`.
+- **In-page updates:** each gets its own fragment route, and `hx-get` points at it: `/notes/list`, `/projects/list`, `/reading-list/list`, `/letters/list`, `/about/tab?tab=`, `/admin/documents/table` and `/writer/form`.
 - **Public pages:** render the same for everyone. Admin controls live under `/admin/*`, and the nav shows admin links on admin pages only.
 
 ### Section Visibility
 
-Each section (articles, projects, reading-list, about, letters) is `public` or `admin`, set in `settings/sections.yaml` in the bucket (`internal/sections`); `storage/testdata/settings/sections.yaml` is a sample. Only a section set to `public` is public: one left out of the file, or a missing or unreadable file, means admin-only. Home is not a section and is always public. Every server caches the file for 30 minutes. Toggle sections from the Sections form on `/admin` (`POST /admin/sections`). Saving updates that server at once; other servers pick it up within 30 minutes.
+Each section (notes, projects, reading-list, about, letters) is `public` or `admin`, set in `settings/sections.yaml` in the bucket (`internal/sections`); `storage/testdata/settings/sections.yaml` is a sample. Only a section set to `public` is public: one left out of the file, or a missing or unreadable file, means admin-only. Home is not a section and is always public. Every server caches the file for 30 minutes. Toggle sections from the Sections form on `/admin` (`POST /admin/sections`). Saving updates that server at once; other servers pick it up within 30 minutes.
 
-Routes go through `s.section(name, ...)`. An admin section returns 404 to everyone but an admin and is always `no-store`, so the edge never caches one response for the other. RSS follows articles.
+Routes go through `s.section(name, ...)`. An admin section returns 404 to everyone but an admin and is always `no-store`, so the edge never caches one response for the other. RSS follows notes.
 
 A hidden section drops out of the nav, home cards and sitemap, and with no section public the nav bars are left out. Templates read the settings with `sections.FromContext(ctx)`, so a page depends on the settings, never on who is viewing. Letters work the same way: make them public and their pages render for everyone.
 

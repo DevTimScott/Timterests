@@ -412,12 +412,12 @@ func TestAdminDocumentsFilters(t *testing.T) {
 		types := rowsFor(t, "?type=articles")
 
 		if len(types) == 0 {
-			t.Fatal("expected at least one article")
+			t.Fatal("expected at least one note")
 		}
 
 		for _, got := range types {
 			if got != "articles" {
-				t.Errorf("expected only articles, got %q", got)
+				t.Errorf("expected only notes, got %q", got)
 			}
 		}
 

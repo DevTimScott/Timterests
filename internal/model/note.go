@@ -1,8 +1,5 @@
 package model
 
-// NotesFolder is the bucket folder that holds notes, named before the site called them notes.
-const NotesFolder = "articles"
-
 // Note represents a journal note with metadata and content.
 type Note struct {
 	Document `yaml:",inline"`

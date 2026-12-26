@@ -16,7 +16,7 @@ import (
 func TestHomeHandler(t *testing.T) {
 	s := testSetup(t, context.Background())
 
-	t.Run("renders home page with latest article and featured project", func(t *testing.T) {
+	t.Run("renders home page with latest note and featured project", func(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 		rec := httptest.NewRecorder()
 
@@ -37,22 +37,22 @@ func TestHomeHandler(t *testing.T) {
 	})
 }
 
-func TestRecentArticles(t *testing.T) {
+func TestRecentNotes(t *testing.T) {
 	t.Parallel()
 
-	for _, notes := range []int{0, 1, 3} {
-		t.Run(fmt.Sprintf("%d notes", notes), func(t *testing.T) {
+	for _, count := range []int{0, 1, 3} {
+		t.Run(fmt.Sprintf("%d notes", count), func(t *testing.T) {
 			t.Parallel()
 
-			articles := make([]model.Note, notes)
-			for i := range articles {
-				articles[i].Title = fmt.Sprintf("Note %d", i)
-				articles[i].S3Key = fmt.Sprintf("articles/note-%d.yaml", i)
+			notes := make([]model.Note, count)
+			for i := range notes {
+				notes[i].Title = fmt.Sprintf("Note %d", i)
+				notes[i].S3Key = fmt.Sprintf("articles/note-%d.yaml", i)
 			}
 
 			var buf bytes.Buffer
 
-			err := web.RecentArticles(articles).Render(context.Background(), &buf)
+			err := web.RecentNotes(notes).Render(context.Background(), &buf)
 			if err != nil {
 				t.Fatalf("render failed: %v", err)
 			}
@@ -62,12 +62,12 @@ func TestRecentArticles(t *testing.T) {
 				t.Fatalf("failed to parse response: %v", err)
 			}
 
-			if got := doc.Find(".home-notes .card-container").Length(); got != notes {
-				t.Errorf("expected %d notes, got %d", notes, got)
+			if got := doc.Find(".home-notes .card-container").Length(); got != count {
+				t.Errorf("expected %d notes, got %d", count, got)
 			}
 
-			if got := doc.Find(".home-row-text").Length() == 1; got != (notes == 0) {
-				t.Errorf("empty message shown = %v with %d notes", got, notes)
+			if got := doc.Find(".home-row-text").Length() == 1; got != (count == 0) {
+				t.Errorf("empty message shown = %v with %d notes", got, count)
 			}
 		})
 	}

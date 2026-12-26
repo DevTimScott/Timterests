@@ -45,7 +45,7 @@ func TestSitemapHandler(t *testing.T) {
 	t.Setenv("SITE_URL", "https://example.com")
 
 	ctx := sections.WithSettings(context.Background(), sections.Settings{
-		"articles": sections.Public, "projects": sections.Public, "reading-list": sections.Public, "about": sections.Public,
+		"notes": sections.Public, "projects": sections.Public, "reading-list": sections.Public, "about": sections.Public,
 	})
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/sitemap.xml", nil)
 	rec := httptest.NewRecorder()

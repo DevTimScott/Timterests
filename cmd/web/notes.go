@@ -11,69 +11,69 @@ import (
 	"timterests/internal/storage"
 )
 
-// ArticlesPageHandler renders the full articles page.
-func ArticlesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
+// NotesPageHandler renders the full notes page.
+func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
 	var tags []string
 
-	articles, err := service.ListNotes(r.Context(), s, currentTag)
+	notes, err := service.ListNotes(r.Context(), s, currentTag)
 	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "ArticlesPageHandler", "listArticles")
+		HandleError(w, r, apperrors.StorageFailed(err), "NotesPageHandler", "listNotes")
 
 		return
 	}
 
-	for i := range articles {
-		v := reflect.ValueOf(articles[i])
+	for i := range notes {
+		v := reflect.ValueOf(notes[i])
 		tags = storage.GetTags(v, tags)
 	}
 
-	err = renderHTML(w, r, http.StatusOK, ArticlesListPage(articles, tags, design))
+	err = renderHTML(w, r, http.StatusOK, NotesListPage(notes, tags, design))
 	if err != nil {
-		HandleError(w, r, apperrors.RenderFailed(err), "ArticlesPageHandler", "render")
+		HandleError(w, r, apperrors.RenderFailed(err), "NotesPageHandler", "render")
 	}
 }
 
-// ArticlesListHandler renders just the article list, for the page's filter controls.
-func ArticlesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
-	articles, err := service.ListNotes(r.Context(), s, currentTag)
+// NotesListHandler renders just the note list, for the page's filter controls.
+func NotesListHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, design string) {
+	notes, err := service.ListNotes(r.Context(), s, currentTag)
 	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "ArticlesListHandler", "listArticles")
+		HandleError(w, r, apperrors.StorageFailed(err), "NotesListHandler", "listNotes")
 
 		return
 	}
 
-	err = renderHTML(w, r, http.StatusOK, ArticlesList(articles, design))
+	err = renderHTML(w, r, http.StatusOK, NotesList(notes, design))
 	if err != nil {
-		HandleError(w, r, apperrors.RenderFailed(err), "ArticlesListHandler", "render")
+		HandleError(w, r, apperrors.RenderFailed(err), "NotesListHandler", "render")
 	}
 }
 
-func GetArticleHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, slug string) {
-	articles, err := service.ListNotes(r.Context(), s, "all")
+func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, slug string) {
+	notes, err := service.ListNotes(r.Context(), s, "all")
 	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "GetArticleHandler", "listArticles")
+		HandleError(w, r, apperrors.StorageFailed(err), "GetNoteHandler", "listNotes")
 
 		return
 	}
 
-	for _, article := range articles {
-		if article.Slug() == slug {
-			body, err := s.GetDocumentBody(r.Context(), article.S3Key)
+	for _, note := range notes {
+		if note.Slug() == slug {
+			body, err := s.GetDocumentBody(r.Context(), note.S3Key)
 			if err != nil {
-				HandleError(w, r, apperrors.NotFound(err), "GetArticleHandler", "getBody")
+				HandleError(w, r, apperrors.NotFound(err), "GetNoteHandler", "getBody")
 
 				return
 			}
 
 			dc := model.DisplayContent{
-				ID:    article.ID,
-				S3Key: article.S3Key,
+				ID:    note.ID,
+				S3Key: note.S3Key,
 				Body:  body,
 			}
 
-			err = renderHTML(w, r, http.StatusOK, ArticlePage(article, dc))
+			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc))
 			if err != nil {
-				HandleError(w, r, apperrors.RenderFailed(err), "GetArticleHandler", "render")
+				HandleError(w, r, apperrors.RenderFailed(err), "GetNoteHandler", "render")
 
 				return
 			}
@@ -82,7 +82,7 @@ func GetArticleHandler(w http.ResponseWriter, r *http.Request, s storage.Storage
 		}
 	}
 
-	HandleError(w, r, apperrors.NotFound(nil), "GetArticleHandler", "findArticle")
+	HandleError(w, r, apperrors.NotFound(nil), "GetNoteHandler", "findNote")
 }
 
 func FormatDateForFilename(dateStr string) string {

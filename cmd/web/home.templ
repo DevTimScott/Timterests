@@ -5,17 +5,17 @@ import (
 	"timterests/internal/sections"
 )
 
-templ HomeForm(articles []model.Note, projects []model.Project) {
+templ HomeForm(notes []model.Note, projects []model.Project) {
 	@Base("home") {
-		@HomeContent(articles, projects)
+		@HomeContent(notes, projects)
 	}
 }
 
-templ HomeContent(articles []model.Note, projects []model.Project) {
+templ HomeContent(notes []model.Note, projects []model.Project) {
 	<div id="home-container" class="home" hx-boost="true">
 		@Introduction()
-		if sections.FromContext(ctx).IsPublic("articles") {
-			@RecentArticles(articles)
+		if sections.FromContext(ctx).IsPublic("notes") {
+			@RecentNotes(notes)
 		}
 		if sections.FromContext(ctx).IsPublic("projects") {
 			@FeaturedProjects(projects)
@@ -38,14 +38,14 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 	</div>
 }
 
-templ RecentArticles(articles []model.Note) {
+templ RecentNotes(notes []model.Note) {
 	<section class="home-section" aria-labelledby="latest-heading">
-		@HomeSectionHeader("latest-heading", "Latest notes", "/articles", "All notes")
-		if len(articles) > 0 {
+		@HomeSectionHeader("latest-heading", "Latest notes", "/notes", "All notes")
+		if len(notes) > 0 {
 			<ul class="page-list home-notes">
-				for _, article := range articles {
+				for _, note := range notes {
 					<li>
-						@ArticleCard(article).LargeCard()
+						@NoteCard(note).LargeCard()
 					</li>
 				}
 			</ul>

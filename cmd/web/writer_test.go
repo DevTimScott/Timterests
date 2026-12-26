@@ -95,8 +95,8 @@ func TestWriterPageHandler(t *testing.T) {
 		a, addAuthCookie := testAuthentication(t)
 
 		docTypes := []struct {
-			name     string
-			fieldID  string
+			name    string
+			fieldID string
 		}{
 			{"articles", "date"},
 			{"projects", "repository"},
@@ -118,7 +118,7 @@ func TestWriterPageHandler(t *testing.T) {
 					t.Fatalf("failed to parse response: %v", err)
 				}
 
-				if doc.Find("#" + dt.fieldID).Length() == 0 {
+				if doc.Find("#"+dt.fieldID).Length() == 0 {
 					t.Errorf("expected #%s field for doc type %q", dt.fieldID, dt.name)
 				}
 			})

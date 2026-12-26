@@ -35,7 +35,7 @@ func TestLargeCard(t *testing.T) {
 			Date:      "2026-01-15",
 			Preview:   "Some preview text.",
 			ImagePath: "/images/test.png",
-			Get:       "/article?id=1",
+			Get:       "/note?id=1",
 			Tags:      []string{"go", "testing"},
 		}
 
@@ -47,7 +47,7 @@ func TestLargeCard(t *testing.T) {
 			"2026-01-15",
 			"Some preview text.",
 			"/images/test.png",
-			"/article?id=1",
+			"/note?id=1",
 			"go",
 			"testing",
 			"card-container",
@@ -182,16 +182,16 @@ func TestCardTitleContainer(t *testing.T) {
 func TestCardsAreBoostedLinks(t *testing.T) {
 	t.Parallel()
 
-	c := components.Card{Title: "Boosted", Get: "/article?id=1"}
+	c := components.Card{Title: "Boosted", Get: "/note?id=1"}
 
 	for name, html := range map[string]string{
 		"LargeCard": render(t, c.LargeCard()),
 		"MiniCard":  render(t, c.MiniCard()),
 		"LinkCard":  render(t, c.LinkCard()),
 	} {
-		if !strings.Contains(html, `<a class=`) || !strings.Contains(html, `href="/article?id=1"`) ||
+		if !strings.Contains(html, `<a class=`) || !strings.Contains(html, `href="/note?id=1"`) ||
 			!strings.Contains(html, `hx-boost="true"`) {
-			t.Errorf("%s: expected a boosted link to /article?id=1, got %s", name, html)
+			t.Errorf("%s: expected a boosted link to /note?id=1, got %s", name, html)
 		}
 
 		if strings.Contains(html, "hx-get") {
