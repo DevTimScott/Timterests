@@ -223,7 +223,3 @@ func noteProject(ctx context.Context, s storage.Storage, note model.Note) model.
 
 	return projects[0]
 }
-
-func FormatDateForFilename(dateStr string) string {
-	return service.FormatNoteDateForFilename(dateStr)
-}

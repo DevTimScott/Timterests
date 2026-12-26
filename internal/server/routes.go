@@ -2,7 +2,6 @@ package server
 
 import (
 	"crypto/subtle"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -390,25 +389,6 @@ func isAssetPath(urlPath string) bool {
 func isUncachedPath(urlPath string) bool {
 	return strings.HasPrefix(urlPath, "/auth/") || urlPath == "/login" || urlPath == "/logout" ||
 		urlPath == "/health"
-}
-
-// HelloWorldHandler responds with a simple "Hello World" message ensuring server is running.
-func (s *Server) HelloWorldHandler(w http.ResponseWriter, _ *http.Request) {
-	resp := map[string]string{"message": "Hello World"}
-
-	jsonResp, err := json.Marshal(resp)
-	if err != nil {
-		http.Error(w, "Failed to marshal response", http.StatusInternalServerError)
-
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-
-	_, err = w.Write(jsonResp)
-	if err != nil {
-		log.Printf("Failed to write response: %v", err)
-	}
 }
 
 // HealthHandler reports that the server is up. It skips the origin check, so it never touches S3.
