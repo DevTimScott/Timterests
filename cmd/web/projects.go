@@ -1,12 +1,16 @@
 package web
 
 import (
+	"context"
+	"log"
 	"net/http"
 	"reflect"
+	"slices"
 
 	apperrors "timterests/internal/errors"
 
 	"timterests/internal/model"
+	"timterests/internal/sections"
 	"timterests/internal/service"
 	"timterests/internal/storage"
 )
@@ -71,7 +75,7 @@ func GetProjectHandler(w http.ResponseWriter, r *http.Request, s storage.Storage
 				Body:  body,
 			}
 
-			err = renderHTML(w, r, http.StatusOK, ProjectPage(project, dc, project.Repository, project.Timespan()))
+			err = renderHTML(w, r, http.StatusOK, ProjectPage(project, dc, projectNotes(r.Context(), s, slug)))
 			if err != nil {
 				HandleError(w, r, apperrors.RenderFailed(err), "GetProjectHandler", "render")
 
@@ -83,4 +87,18 @@ func GetProjectHandler(w http.ResponseWriter, r *http.Request, s storage.Storage
 	}
 
 	HandleError(w, r, apperrors.NotFound(nil), "GetProjectHandler", "findProject")
+}
+
+// projectNotes returns the notes that came from the project named slug, or none when notes aren't public.
+func projectNotes(ctx context.Context, s storage.Storage, slug string) []model.Note {
+	if !sections.FromContext(ctx).IsPublic("notes") {
+		return nil
+	}
+
+	notes, err := service.ListNotes(ctx, s, "all")
+	if err != nil {
+		log.Printf("projectNotes: failed to list notes: %v", err)
+	}
+
+	return slices.DeleteFunc(notes, func(note model.Note) bool { return note.Project != slug })
 }

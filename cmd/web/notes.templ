@@ -35,13 +35,16 @@ func buildNoteJSONLD(note model.Note) string {
 	return string(b)
 }
 
-templ NotesListPage(notes []model.Note, tags []components.FilterOption, currentTag string) {
+templ NotesListPage(notes []model.Note, filters NoteFilters) {
 	@Base("notes") {
 		<div id="notes-container">
 		    <div class="header-controls">
 				<h1 class="category-title">Notes</h1>
 				<form class="note-filters" hx-get="/notes" hx-trigger="change" hx-target="body" hx-push-url="true">
-					@components.FilterSelect("tag", "Tag", tags, currentTag)
+					@components.FilterSelect("tag", "Tag", filters.Tags, filters.Tag)
+					if len(filters.Projects) > 0 {
+						@components.FilterSelect("project", "Project", filters.Projects, filters.Project)
+					}
 				</form>
 			</div>
 			@NotesList(notes)
@@ -59,7 +62,7 @@ templ NotesList(notes []model.Note) {
     </ul>
 }
 
-templ NotePage(note model.Note, dc model.DisplayContent) {
+templ NotePage(note model.Note, dc model.DisplayContent, project model.Project) {
 	@Base("notes", MetaProps{
 		Description: noteDescription(note),
 		PageType:    "article",
@@ -67,11 +70,11 @@ templ NotePage(note model.Note, dc model.DisplayContent) {
 		URL:         "/notes/" + note.Slug(),
 		JSONLD:      buildNoteJSONLD(note),
 	}) {
-		@NoteDisplay(note, dc)
+		@NoteDisplay(note, dc, project)
 	}
 }
 
-templ NoteDisplay(note model.Note, dc model.DisplayContent) {
+templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Project) {
 	<article id="note-container" class="detail note-detail">
 		<div class="detail-main">
 			<div class="detail-body">
@@ -80,6 +83,12 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent) {
 		</div>
 		<aside class="detail-aside" aria-label="Note details">
 			<dl class="detail-facts">
+				if project.Title != "" {
+					<div>
+						<dt>Project</dt>
+						<dd><a href={ templ.SafeURL("/projects/" + project.Slug()) } class="detail-link" hx-boost="true">{ project.Title }</a></dd>
+					</div>
+				}
 				if note.Date != "" {
 					<div>
 						<dt>Created</dt>

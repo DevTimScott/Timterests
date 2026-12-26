@@ -2,6 +2,8 @@ package web
 
 import (
 	"cmp"
+	"context"
+	"log"
 	"net/http"
 	"slices"
 
@@ -9,9 +11,18 @@ import (
 	apperrors "timterests/internal/errors"
 
 	"timterests/internal/model"
+	"timterests/internal/sections"
 	"timterests/internal/service"
 	"timterests/internal/storage"
 )
+
+// NoteFilters holds the notes page's dropdowns and what is picked in each.
+type NoteFilters struct {
+	Tag      string
+	Tags     []components.FilterOption
+	Project  string
+	Projects []components.FilterOption
+}
 
 // tagOptions counts the notes under each tag, most used first, and always includes current.
 func tagOptions(notes []model.Note, current string) []components.FilterOption {
@@ -51,8 +62,38 @@ func sortOptions(options []components.FilterOption) []components.FilterOption {
 	return options
 }
 
-// NotesPageHandler renders the notes page with every tag, listing only notes with currentTag when it is set.
-func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag string) {
+// projectOptions counts the notes from each project, most used first, and always includes current.
+func projectOptions(notes []model.Note, projects []model.Project, current string) []components.FilterOption {
+	var options []components.FilterOption
+
+	for _, project := range projects {
+		slug := project.Slug()
+
+		count := len(filterNotes(notes, "", slug))
+		if count > 0 || slug == current {
+			options = append(options, components.FilterOption{Value: slug, Label: project.Title, Count: count})
+		}
+	}
+
+	return sortOptions(options)
+}
+
+// filterNotes returns the notes that have tag and came from project, skipping whichever is empty.
+func filterNotes(notes []model.Note, tag, project string) []model.Note {
+	var matches []model.Note
+
+	for _, note := range notes {
+		if (tag == "" || slices.Contains(note.Tags, tag)) && (project == "" || note.Project == project) {
+			matches = append(matches, note)
+		}
+	}
+
+	return matches
+}
+
+// NotesPageHandler renders the notes page, listing only notes that match currentTag and currentProject when set.
+// Each filter counts the notes that match the other one, and a project that isn't public is ignored.
+func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, currentTag, currentProject string) {
 	notes, err := service.ListNotes(r.Context(), s, "all")
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "NotesPageHandler", "listNotes")
@@ -60,13 +101,19 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 		return
 	}
 
-	tags := tagOptions(notes, currentTag)
-
-	if currentTag != "" {
-		notes = slices.DeleteFunc(notes, func(note model.Note) bool { return !slices.Contains(note.Tags, currentTag) })
+	projects := noteProjects(r.Context(), s, notes)
+	if !slices.ContainsFunc(projects, func(project model.Project) bool { return project.Slug() == currentProject }) {
+		currentProject = ""
 	}
 
-	err = renderHTML(w, r, http.StatusOK, NotesListPage(notes, tags, currentTag))
+	filters := NoteFilters{
+		Tag:      currentTag,
+		Tags:     tagOptions(filterNotes(notes, "", currentProject), currentTag),
+		Project:  currentProject,
+		Projects: projectOptions(filterNotes(notes, currentTag, ""), projects, currentProject),
+	}
+
+	err = renderHTML(w, r, http.StatusOK, NotesListPage(filterNotes(notes, currentTag, currentProject), filters))
 	if err != nil {
 		HandleError(w, r, apperrors.RenderFailed(err), "NotesPageHandler", "render")
 	}
@@ -95,7 +142,7 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 				Body:  body,
 			}
 
-			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc))
+			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc, noteProject(r.Context(), s, note)))
 			if err != nil {
 				HandleError(w, r, apperrors.RenderFailed(err), "GetNoteHandler", "render")
 
@@ -107,6 +154,33 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 	}
 
 	HandleError(w, r, apperrors.NotFound(nil), "GetNoteHandler", "findNote")
+}
+
+// noteProjects returns the projects that notes came from, or none when projects aren't public.
+func noteProjects(ctx context.Context, s storage.Storage, notes []model.Note) []model.Project {
+	linked := slices.ContainsFunc(notes, func(note model.Note) bool { return note.Project != "" })
+	if !linked || !sections.FromContext(ctx).IsPublic("projects") {
+		return nil
+	}
+
+	projects, err := service.ListProjects(ctx, s, "all")
+	if err != nil {
+		log.Printf("noteProjects: failed to list projects: %v", err)
+	}
+
+	return slices.DeleteFunc(projects, func(project model.Project) bool {
+		return len(filterNotes(notes, "", project.Slug())) == 0
+	})
+}
+
+// noteProject returns the project note came from, or an empty one when it has none or it isn't public.
+func noteProject(ctx context.Context, s storage.Storage, note model.Note) model.Project {
+	projects := noteProjects(ctx, s, []model.Note{note})
+	if len(projects) == 0 {
+		return model.Project{}
+	}
+
+	return projects[0]
 }
 
 func FormatDateForFilename(dateStr string) string {

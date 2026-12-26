@@ -22,7 +22,7 @@ func TestNoteListRendering(t *testing.T) {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 		rec := httptest.NewRecorder()
 
-		web.NotesPageHandler(rec, req, *s, "")
+		web.NotesPageHandler(rec, req, *s, "", "")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -49,7 +49,7 @@ func TestNoteListRendering(t *testing.T) {
 		rec := httptest.NewRecorder()
 
 		tag := "tag1"
-		web.NotesPageHandler(rec, req, *s, tag)
+		web.NotesPageHandler(rec, req, *s, tag, "")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -81,7 +81,7 @@ func TestNoteListRendering(t *testing.T) {
 
 		// Enter a non-existent tag to get zero results back (filter all notes).
 		tag := "non-existent-tag"
-		web.NotesPageHandler(rec, req, *s, tag)
+		web.NotesPageHandler(rec, req, *s, tag, "")
 
 		doc, err := goquery.NewDocumentFromReader(rec.Body)
 		if err != nil {
@@ -147,7 +147,7 @@ func TestNoteLastUpdated(t *testing.T) {
 
 		note := model.Note{Date: "2026-01-01", Updated: updated}
 
-		err := web.NoteDisplay(note, model.DisplayContent{}).Render(t.Context(), &page)
+		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(t.Context(), &page)
 		if err != nil {
 			t.Fatalf("failed to render note: %v", err)
 		}
