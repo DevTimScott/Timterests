@@ -76,6 +76,10 @@ templ NoteFormContent(note *model.Note) {
         <input class="form-input" type="date" id="updated" name="updated" value={lastUpdated(note)}>
     </div>
     <div class="form-field">
+        <label class="form-label" for="year">Year of the work:</label>
+        <input class="form-input" type="number" id="year" name="year" placeholder="Only if it isn't the year created" value={note.Year}>
+    </div>
+    <div class="form-field">
         <label class="form-label" for="project">Project:</label>
         <input class="form-input" type="text" id="project" name="project" placeholder="The end of its link, such as timterests" value={note.Project}>
     </div>

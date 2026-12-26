@@ -45,7 +45,7 @@ cmd/api/main.go → internal/server/server.go (NewServer)
 
 ### Content Types
 
-Four content types all embed `model.Document`: `Note` (has `date`, optional `updated`, and optional `project`, the slug of the project it came from), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{notes,projects,reading-list,letters}/` in the S3 bucket.
+Four content types all embed `model.Document`: `Note` (has `date`, optional `updated`, and optional `project`, the slug of the project it came from, and optional `year`, the year of the work when it isn't the year in `date`), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{notes,projects,reading-list,letters}/` in the S3 bucket.
 
 Each document's URL is its filename slug under its type, e.g. `/notes/building-timterests-2026-03-01`, from `Document.Slug()`. `list` is reserved for the list fragment, so the writer and upload reject it (`model.ValidateSlug`). The list position (`Document.ID`) shifts as documents are added, so never put it in a link.
 
