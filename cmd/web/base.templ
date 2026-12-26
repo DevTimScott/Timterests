@@ -191,12 +191,10 @@ templ Base(activePage string, metas ...MetaProps) {
 			@headMeta(activePage, resolvedMeta(activePage, metas))
 			<script src="/assets/js/signed-requests.js"></script>
 			<script src="/assets/js/htmx.min.js"></script>
-			<script src="/assets/js/dark-mode.js"></script>
 			<script src="/assets/js/buttons.js"></script>
 			if kit := Site().FontAwesomeKit; kit != "" {
 				<script src={ "https://kit.fontawesome.com/" + kit + ".js" } crossorigin="anonymous"></script>
 			}
-			<link href="/assets/css/dark-mode-switch.css" rel="stylesheet"/>
 			<link href="/assets/css/styles.css" rel="stylesheet"/>
 			<link rel="icon" type="image/png" href="/assets/images/favicon.png"/>
 			if sections.FromContext(ctx).IsPublic("articles") {
@@ -242,12 +240,6 @@ templ Base(activePage string, metas ...MetaProps) {
 							</div>
 						</nav>
 					}
-					<div class="dark-mode-switch">
-						<input type="checkbox" class="dark-mode-switch-input" id="dark-mode-switch" aria-label="Toggle dark mode"/>
-						<label class="dark-mode-switch-label" for="dark-mode-switch">
-							<span class="dark-mode-switch-indicator"></span>
-						</label>
-					</div>
 				</div>
 			</header>
 			<main id="main-content" class="main-content" aria-live="polite">

@@ -43,17 +43,8 @@
   --green-tag-border: #a7d8c4;
   --green-tag-border-dark: #1f5f4a;
 
-  /* Dark-mode switch */
-  --switch-track: #2b2b2b;
-  --switch-border: #5b5b5b;
-  --switch-thumb: #a9a9a9;
-  --switch-inset: rgba(0, 0, 0, 0.2);
-  --switch-track-light: #8fb5f5;
-  --switch-border-light: #347cf8;
-  --switch-thumb-light: #ecd21f;
-  --switch-glow-light: #f5d63d;
-
-  /* Theme: components read these, and .dark below swaps them */
+  /* Theme: components read these, and the dark scheme below swaps them */
+  color-scheme: light dark;
   --page-bg: var(--bg-light);
   --surface-bg: var(--bg-surface);
   --panel-bg: var(--bg-light);
@@ -85,42 +76,43 @@
   --toggle-bg: var(--green-light);
   --toggle-text: var(--green-dark);
   --placeholder-bg: var(--green-light);
-  --picker-filter: none;
 }
 
-.dark {
-  --page-bg: var(--bg-dark);
-  --surface-bg: var(--bg-dark-accent);
-  --panel-bg: var(--bg-dark-accent);
-  --field-bg: var(--bg-dark);
-  --field-border: var(--text-muted);
-  --text: var(--text-dark);
-  --text-sub: var(--text-dark-soft);
-  --text-quiet: var(--text-muted-dark);
-  --text-nav: var(--text-dark-soft);
-  --text-contrast: var(--text-dark);
-  --card-body: var(--border);
-  --line: var(--bg-dark-accent);
-  --line-strong: var(--border-dark-strong);
-  --link: var(--green-accent);
-  --accent: var(--green-accent);
-  --card-hover: var(--green);
-  --row-hover: var(--bg-dark-accent);
-  --list-link: var(--green);
-  --list-link-hover: var(--green-light);
-  --tag-border: var(--green-tag-border-dark);
-  --tag-text: var(--green-tag);
-  --skill-bg: var(--green-dark);
-  --placeholder-bg: var(--bg-dark);
-  --error-text: var(--red-bright);
-  --danger-bg: var(--red-deep);
-  --danger-hover: var(--red-strong);
-  --button-bg: var(--green-accent);
-  --button-text: var(--bg-dark);
-  --button-hover: var(--green-tag);
-  --toggle-bg: var(--green-dark);
-  --toggle-text: var(--on-accent);
-  --picker-filter: invert(1);
+/* Dark mode follows the visitor's system setting */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page-bg: var(--bg-dark);
+    --surface-bg: var(--bg-dark-accent);
+    --panel-bg: var(--bg-dark-accent);
+    --field-bg: var(--bg-dark);
+    --field-border: var(--text-muted);
+    --text: var(--text-dark);
+    --text-sub: var(--text-dark-soft);
+    --text-quiet: var(--text-muted-dark);
+    --text-nav: var(--text-dark-soft);
+    --text-contrast: var(--text-dark);
+    --card-body: var(--border);
+    --line: var(--bg-dark-accent);
+    --line-strong: var(--border-dark-strong);
+    --link: var(--green-accent);
+    --accent: var(--green-accent);
+    --card-hover: var(--green);
+    --row-hover: var(--bg-dark-accent);
+    --list-link: var(--green);
+    --list-link-hover: var(--green-light);
+    --tag-border: var(--green-tag-border-dark);
+    --tag-text: var(--green-tag);
+    --skill-bg: var(--green-dark);
+    --placeholder-bg: var(--bg-dark);
+    --error-text: var(--red-bright);
+    --danger-bg: var(--red-deep);
+    --danger-hover: var(--red-strong);
+    --button-bg: var(--green-accent);
+    --button-text: var(--bg-dark);
+    --button-hover: var(--green-tag);
+    --toggle-bg: var(--green-dark);
+    --toggle-text: var(--on-accent);
+  }
 }
 
 /* Accessibility */
@@ -1097,12 +1089,6 @@ a:hover {
   outline: none;
   box-shadow: 0 0 0 2px var(--green);
   border-color: var(--green);
-}
-
-/* Date pickers render their indicator dark by default, which disappears against
-   a dark field. */
-.form-input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: var(--picker-filter);
 }
 
 .form-textarea {
