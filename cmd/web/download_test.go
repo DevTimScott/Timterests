@@ -94,7 +94,7 @@ func TestDownloadNewDocumentHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("escapes html in generated markdown", func(t *testing.T) {
+	t.Run("downloads exactly what was typed", func(t *testing.T) {
 		a, addAuthCookie := testAuthentication(t)
 
 		form := url.Values{}
@@ -118,14 +118,10 @@ func TestDownloadNewDocumentHandler(t *testing.T) {
 			t.Errorf("expected status 200, got %d", rec.Code)
 		}
 
-		body := rec.Body.String()
-
-		if strings.Contains(body, "<script>") || strings.Contains(body, "<img") {
-			t.Fatalf("expected generated markdown to escape raw HTML, got: %s", body)
-		}
-
-		if !strings.Contains(body, "&lt;script&gt;alert(&#34;body&#34;)&lt;/script&gt;") {
-			t.Errorf("expected escaped body HTML, got: %s", body)
+		want := "# <script>alert(\"title\")</script>\n## <img src=x onerror=alert(\"subtitle\")>\n\n" +
+			"<script>alert(\"body\")</script>"
+		if got := rec.Body.String(); got != want {
+			t.Errorf("downloaded %q, want %q", got, want)
 		}
 	})
 }

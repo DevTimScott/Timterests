@@ -130,7 +130,7 @@ func TestStorage(t *testing.T) {
 		}
 	})
 
-	t.Run("render markdown document escapes html", func(t *testing.T) {
+	t.Run("raw html is saved as typed and dropped from the page", func(t *testing.T) {
 		t.Parallel()
 
 		formData := map[string]any{
@@ -144,14 +144,17 @@ func TestStorage(t *testing.T) {
 			t.Fatalf("Expected no error rendering, got %v", err)
 		}
 
-		body := string(content)
-
-		if strings.Contains(body, "<script>") || strings.Contains(body, "<img") {
-			t.Fatalf("Expected markdown file to escape raw HTML, got: %s", body)
+		if !strings.Contains(string(content), `<script>alert("body")</script>`) {
+			t.Errorf("Expected the body as typed, got: %s", content)
 		}
 
-		if !strings.Contains(body, "&lt;script&gt;alert(&#34;body&#34;)&lt;/script&gt;") {
-			t.Errorf("Expected escaped body HTML, got: %s", body)
+		page, err := storage.MarkdownToHTML(content)
+		if err != nil {
+			t.Fatalf("Expected no error converting, got %v", err)
+		}
+
+		if strings.Contains(page, "<script") || strings.Contains(page, "<img") {
+			t.Errorf("Expected raw HTML to stay off the page, got: %s", page)
 		}
 	})
 }

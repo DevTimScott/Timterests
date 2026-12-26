@@ -124,7 +124,7 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 	}
 
 	projects := noteProjects(r.Context(), s, notes)
-	if !slices.ContainsFunc(projects, func(project model.Project) bool { return project.Slug() == currentProject }) {
+	if !hasProject(projects, currentProject) {
 		currentProject = ""
 	}
 
@@ -212,6 +212,11 @@ func noteProjects(ctx context.Context, s storage.Storage, notes []model.Note) []
 	return slices.DeleteFunc(projects, func(project model.Project) bool {
 		return len(filterNotes(notes, "", project.Slug())) == 0
 	})
+}
+
+// hasProject reports whether projects includes the one named slug.
+func hasProject(projects []model.Project, slug string) bool {
+	return slices.ContainsFunc(projects, func(project model.Project) bool { return project.Slug() == slug })
 }
 
 // noteProject returns the project note came from, or an empty one when it has none or it isn't public.

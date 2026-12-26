@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"html/template"
 	"io"
 	"log"
 	"os"
@@ -310,27 +309,38 @@ func RenderMarkdownDocument(formData map[string]any) ([]byte, []byte, error) {
 	title, _ := formData["title"].(string)
 	subtitle, _ := formData["subtitle"].(string)
 
-	md, err := MarkdownBody(title, subtitle, body)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return meta, md, nil
+	return meta, MarkdownBody(title, subtitle, body), nil
 }
 
-// MarkdownBody renders a document body with its title and subtitle headings, escaping any HTML.
-func MarkdownBody(title, subtitle, body string) ([]byte, error) {
-	tmpl, err := template.New("").Parse("# {{.Title}}\n## {{.Subtitle}}\n\n{{.Body}}")
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse markdown template: %w", err)
+// MarkdownBody puts a document's title and subtitle headings above its body, exactly as typed.
+func MarkdownBody(title, subtitle, body string) []byte {
+	headings := "# " + title
+	if subtitle != "" {
+		headings += "\n## " + subtitle
 	}
 
-	var buf bytes.Buffer
+	return []byte(headings + "\n\n" + strings.ReplaceAll(body, "\r\n", "\n"))
+}
 
-	err = tmpl.Execute(&buf, struct{ Title, Subtitle, Body string }{title, subtitle, body})
-	if err != nil {
-		return nil, fmt.Errorf("failed to render markdown: %w", err)
+// SplitDocument returns the subtitle and body of a Markdown document, undoing MarkdownBody. A heading
+// right under the title is the subtitle; one after a blank line is too only when it matches subtitle.
+func SplitDocument(raw, subtitle string) (string, string) {
+	raw = strings.ReplaceAll(raw, "\r\n", "\n")
+
+	first, rest, _ := strings.Cut(raw, "\n")
+	if !strings.HasPrefix(first, "# ") {
+		return subtitle, raw
 	}
 
-	return buf.Bytes(), nil
+	body := strings.TrimLeft(rest, "\n")
+	line, afterHeading, _ := strings.Cut(body, "\n")
+
+	heading, found := strings.CutPrefix(line, "## ")
+	heading = strings.TrimSpace(heading)
+
+	if found && (body == rest || heading == subtitle) {
+		return heading, strings.TrimLeft(afterHeading, "\n")
+	}
+
+	return subtitle, body
 }
