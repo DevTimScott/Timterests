@@ -294,24 +294,30 @@ func extractFormData(r *http.Request) (map[string]any, error) {
 	formData := make(map[string]any)
 
 	for key, values := range r.Form {
-		if key == "tags" {
-			tags := []string{}
-
-			for tag := range strings.SplitSeq(values[0], ",") {
-				if tag = strings.TrimSpace(tag); tag != "" {
-					tags = append(tags, tag)
-				}
-			}
-
-			formData[key] = tags
-		} else if key == "draft" {
+		switch key {
+		case "tags":
+			formData[key] = splitTags(values[0])
+		case "draft":
 			formData[key] = values[0] == "true"
-		} else if len(values) > 0 {
+		default:
 			formData[key] = values[0]
 		}
 	}
 
 	return formData, nil
+}
+
+// splitTags returns the tags in a comma-separated list, without blanks.
+func splitTags(list string) []string {
+	tags := []string{}
+
+	for tag := range strings.SplitSeq(list, ",") {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			tags = append(tags, tag)
+		}
+	}
+
+	return tags
 }
 
 func extractDocType(formData map[string]any) (string, error) {
