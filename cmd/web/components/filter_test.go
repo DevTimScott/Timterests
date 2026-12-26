@@ -7,6 +7,20 @@ import (
 	"timterests/cmd/web/components"
 )
 
+func TestTagLinks(t *testing.T) {
+	html := render(t, components.TagLinks("/notes", []string{"C# & Go", "AWS"}, "AWS"))
+
+	for _, want := range []string{`href="/notes?tag=C%23+%26+Go"`, `href="/notes?tag=AWS"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("TagLinks missing %q in %s", want, html)
+		}
+	}
+
+	if got := strings.Count(html, "aria-current"); got != 1 {
+		t.Errorf("expected 1 current tag, got %d", got)
+	}
+}
+
 func TestFilterTags(t *testing.T) {
 	t.Parallel()
 

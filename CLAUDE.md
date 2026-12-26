@@ -55,7 +55,7 @@ One URL, one response. Handlers never branch on `HX-Request`, because CloudFront
 
 - **Navigation:** page-to-page links use `hx-boost` against the real full-page URLs (cards, nav and footer), so a click and a deep link get the same page. Forms are not boosted. Sign-out is a `POST /logout` so no outside link can sign an admin out.
 - **POST bodies:** CloudFront signs requests to the function URL, so every POST must carry `x-amz-content-sha256`, the hex SHA-256 of its body. `assets/js/signed-requests.js` adds it to every htmx request, and `downloadForm` does the same for the writer's Download button. A plain HTML POST form can't send the header, so every POST goes through htmx (`hx-post`). Handlers that end on another page reply with `web.RedirectPage`, which sends `HX-Redirect`. Read-only forms such as Edit use GET.
-- **In-page updates:** each gets its own fragment route, and `hx-get` points at it: `/notes/list`, `/projects/list`, `/reading-list/list`, `/letters/list`, `/admin/documents/table` and `/writer/form`.
+- **In-page updates:** each gets its own fragment route, and `hx-get` points at it: `/projects/list`, `/reading-list/list`, `/letters/list`, `/admin/documents/table` and `/writer/form`. Notes have none: their tags are plain links to `/notes?tag=`.
 - **Public pages:** render the same for everyone. Admin controls live under `/admin/*`, and the nav shows admin links on admin pages only.
 
 ### Section Visibility

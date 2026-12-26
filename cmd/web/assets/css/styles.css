@@ -542,6 +542,21 @@ a:hover {
   color: var(--tag-text);
 }
 
+.tag-link {
+  padding: 0.2rem 0.6rem;
+}
+
+.tag-link:hover,
+.tag-link[aria-current] {
+  color: var(--text);
+  border-color: var(--tag-text);
+}
+
+.header-controls .tag-list {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .tag-container,
 .tag-list {
   display: flex;

@@ -81,7 +81,7 @@ func TestHiddenSectionIs404AndNeverStored(t *testing.T) {
 	handler := newServerWithSettings(t, "notes: admin\n")
 	cookie := adminCookie(t)
 
-	for _, path := range []string{"/notes", "/notes/list", "/notes/test-note", "/rss.xml", "/letters"} {
+	for _, path := range []string{"/notes", "/notes/test-note", "/rss.xml", "/letters"} {
 		t.Run(path, func(t *testing.T) {
 			rec := get(t, handler, path, nil)
 			if rec.Code != http.StatusNotFound {
@@ -164,6 +164,16 @@ func TestSettingsForARemovedSectionAreIgnored(t *testing.T) {
 	for path, want := range map[string]int{"/retired": http.StatusNotFound, "/notes": http.StatusOK} {
 		if rec := get(t, handler, path, nil); rec.Code != want {
 			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
+		}
+	}
+}
+
+func TestFooterLinksRSSOnlyWithPublicNotes(t *testing.T) {
+	for settings, want := range map[string]bool{"notes: public\n": true, "projects: public\n": false} {
+		rec := get(t, newServerWithSettings(t, settings), "/", nil)
+
+		if got := strings.Contains(rec.Body.String(), `<a href="/rss.xml"`); got != want {
+			t.Errorf("settings %q: RSS link shown = %t, want %t", settings, got, want)
 		}
 	}
 }

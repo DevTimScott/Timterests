@@ -19,7 +19,7 @@ Content is read from and written to S3, including in local dev. Copy `.env.examp
 
 To work without AWS, set `LOCAL_STORAGE_DIR` to a folder laid out like the bucket instead. A copy of `storage/testdata` is a good start; copy it rather than pointing at it, because saves write to that folder. Tests run against the same in-process S3 stub.
 
-Every URL returns one response, so CloudFront can cache public pages. Links use `hx-boost` against full-page URLs, and in-page updates such as filters have their own fragment routes (`/notes/list`). Public pages render the same whether or not you're signed in, and admin controls live under `/admin`.
+Every URL returns one response, so CloudFront can cache public pages. Links use `hx-boost` against full-page URLs, and in-page updates such as filters have their own fragment routes (`/projects/list`). Public pages render the same whether or not you're signed in, and admin controls live under `/admin`.
 
 ## MakeFile
 
