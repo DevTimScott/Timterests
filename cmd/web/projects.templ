@@ -84,6 +84,7 @@ templ ProjectDisplay(dc model.DisplayContent, repository, timespan string, tags 
 			}
 		</div>
 		<aside class="detail-aside" aria-label="Project details">
+			@EditButton(dc.S3Key)
 			<dl class="detail-facts">
 				if timespan != "" {
 					<div>

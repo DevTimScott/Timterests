@@ -1,0 +1,244 @@
+package web_test
+
+import (
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"timterests/cmd/web"
+	"timterests/internal/auth"
+	"timterests/internal/storage"
+	"timterests/internal/storage/storagetest"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+// editableDocuments names one fixture of each document type.
+func editableDocuments() []string {
+	return []string{
+		"notes/test-note.yaml", "projects/test-project.yaml",
+		"reading-list/test-book.yaml", "letters/test-letter.yaml",
+	}
+}
+
+// editableStorage returns storage over a copy of the fixtures, so a test can save to it.
+func editableStorage(t *testing.T) *storage.Storage {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	err := os.CopyFS(dir, os.DirFS(filepath.Join("..", "..", "storage", "testdata")))
+	if err != nil {
+		t.Fatalf("failed to copy fixtures: %v", err)
+	}
+
+	return storagetest.New(t, dir)
+}
+
+// parsePage parses a successful response.
+func parsePage(t *testing.T, rec *httptest.ResponseRecorder) *goquery.Document {
+	t.Helper()
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+
+	doc, err := goquery.NewDocumentFromReader(rec.Body)
+	if err != nil {
+		t.Fatalf("failed to parse response: %v", err)
+	}
+
+	return doc
+}
+
+// openEditor returns the editor for key and the values it would post.
+func openEditor(t *testing.T, s *storage.Storage, key string) (*goquery.Document, url.Values) {
+	t.Helper()
+
+	a, addAuthCookie := testAuthentication(t)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents/edit", nil)
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.EditDocumentHandler(rec, req, *s, key, a)
+
+	doc := parsePage(t, rec)
+	form := url.Values{}
+
+	doc.Find(".edit-form input").Each(func(_ int, field *goquery.Selection) {
+		form.Set(field.AttrOr("name", ""), field.AttrOr("value", ""))
+	})
+	doc.Find(".edit-form textarea").Each(func(_ int, field *goquery.Selection) {
+		form.Set(field.AttrOr("name", ""), field.Text())
+	})
+	doc.Find(".edit-form select").Each(func(_ int, field *goquery.Selection) {
+		form.Set(field.AttrOr("name", ""), field.Find("option[selected]").AttrOr("value", ""))
+	})
+
+	return doc, form
+}
+
+// saveEdit posts the editor's form.
+func saveEdit(t *testing.T, s *storage.Storage, form url.Values) *httptest.ResponseRecorder {
+	t.Helper()
+
+	a, addAuthCookie := testAuthentication(t)
+	req := httptest.NewRequestWithContext(
+		t.Context(), http.MethodPost, "/admin/documents/edit", strings.NewReader(form.Encode()),
+	)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.SaveEditHandler(rec, req, *s, a)
+
+	return rec
+}
+
+// savedFields returns the YAML fields of the document at key.
+func savedFields(t *testing.T, s *storage.Storage, key string) map[string]any {
+	t.Helper()
+
+	fields := map[string]any{}
+
+	err := s.GetPreparedFile(t.Context(), key, &fields)
+	if err != nil {
+		t.Fatalf("failed to read %s: %v", key, err)
+	}
+
+	return fields
+}
+
+func TestEditHandlersNeedSignIn(t *testing.T) {
+	s := testSetup(t, t.Context())
+	a := auth.NewAuth("test-session", "test-signing-key-at-least-32-chars!!")
+	key := "notes/test-note.yaml"
+
+	for name, handler := range map[string]func(http.ResponseWriter, *http.Request){
+		"edit": func(w http.ResponseWriter, r *http.Request) { web.EditDocumentHandler(w, r, *s, key, a) },
+		"save": func(w http.ResponseWriter, r *http.Request) { web.SaveEditHandler(w, r, *s, a) },
+		"view": func(w http.ResponseWriter, r *http.Request) { web.ViewDocumentHandler(w, r, *s, key, a) },
+	} {
+		rec := httptest.NewRecorder()
+		handler(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+			t.Errorf("%s: got %d to %q, want a redirect to /login", name, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+}
+
+func TestEditButtonStartsHiddenOnEveryType(t *testing.T) {
+	s := testSetup(t, t.Context())
+	a, addAuthCookie := testAuthentication(t)
+
+	for _, key := range editableDocuments() {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents/view", nil)
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.ViewDocumentHandler(rec, req, *s, key, a)
+
+		button := parsePage(t, rec).Find(".edit-button")
+		if button.Length() != 1 {
+			t.Fatalf("%s: found %d edit buttons, want 1", key, button.Length())
+		}
+
+		if _, hidden := button.Attr("hidden"); !hidden {
+			t.Errorf("%s: the edit button must start hidden", key)
+		}
+
+		if got, want := button.AttrOr("hx-get", ""), "/admin/documents/edit?key="+url.QueryEscape(key); got != want {
+			t.Errorf("%s: edit button opens %q, want %q", key, got, want)
+		}
+	}
+}
+
+func TestSavingWithoutChangesKeepsEveryField(t *testing.T) {
+	s := editableStorage(t)
+
+	for _, key := range editableDocuments() {
+		before := savedFields(t, s, key)
+		_, form := openEditor(t, s, key)
+
+		page := parsePage(t, saveEdit(t, s, form))
+		if page.Find("#main-content .edit-button").Length() != 1 {
+			t.Errorf("%s: saving should reply with the document's page", key)
+		}
+
+		after := savedFields(t, s, key)
+
+		if path.Dir(key) == "notes" {
+			delete(before, "updated")
+			delete(after, "updated")
+		}
+
+		maps.DeleteFunc(after, func(name string, value any) bool { return before[name] == nil && value == "" })
+
+		if !reflect.DeepEqual(before, after) {
+			t.Errorf("%s: fields after saving = %v, want %v", key, after, before)
+		}
+	}
+}
+
+func TestSavedTextComesBackAsTyped(t *testing.T) {
+	s := editableStorage(t)
+	typed := "Tim's \"quotes\" & more\n\n```go\nif a < b && c {\n```"
+
+	for _, key := range editableDocuments() {
+		_, form := openEditor(t, s, key)
+		form.Set("title", "Tim's new title")
+		form.Set("body", typed)
+
+		page := parsePage(t, saveEdit(t, s, form))
+		if got := page.Find("#main-content h1").First().Text(); got != "Tim's new title" {
+			t.Errorf("%s: page title after saving = %q", key, got)
+		}
+
+		_, form = openEditor(t, s, key)
+		if form.Get("body") != typed || form.Get("title") != "Tim's new title" {
+			t.Errorf("%s: editor shows %q and %q after saving", key, form.Get("title"), form.Get("body"))
+		}
+	}
+}
+
+func TestEditorRejectsOtherKeys(t *testing.T) {
+	s := editableStorage(t)
+	a, addAuthCookie := testAuthentication(t)
+
+	for _, key := range []string{"", "settings/sections.yaml", "notes/../settings/sections.yaml", "notes/test-note.md"} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents/edit", nil)
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.EditDocumentHandler(rec, req, *s, key, a)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("opening %q: got %d, want 400", key, rec.Code)
+		}
+
+		form := url.Values{"document-type": {"notes"}, "document-key": {key}, "title": {"T"}, "date": {"2026-01-01"}}
+		if rec := saveEdit(t, s, form); rec.Code != http.StatusBadRequest {
+			t.Errorf("saving %q: got %d, want 400", key, rec.Code)
+		}
+	}
+}
+
+func TestNoteEditorOffersEveryProject(t *testing.T) {
+	doc, form := openEditor(t, testSetup(t, t.Context()), "notes/test-note.yaml")
+
+	if form.Get("project") != "timterests" {
+		t.Errorf("selected project = %q, want timterests", form.Get("project"))
+	}
+
+	if doc.Find(`#project option[value="test-project"]`).Length() != 1 {
+		t.Error("expected a project no note uses yet to be offered")
+	}
+}

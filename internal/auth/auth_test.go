@@ -130,3 +130,51 @@ func TestSetSessionValue(t *testing.T) {
 		}
 	})
 }
+
+func TestSignedInMarker(t *testing.T) {
+	t.Parallel()
+
+	a := auth.NewAuth("test-session", testSessionKey)
+
+	marker := func(rec *httptest.ResponseRecorder) *http.Cookie {
+		for _, cookie := range rec.Result().Cookies() {
+			if cookie.Name == "signed_in" {
+				return cookie
+			}
+		}
+
+		t.Fatal("expected a signed_in cookie")
+
+		return nil
+	}
+
+	rec := httptest.NewRecorder()
+
+	err := a.SetSessionValue(rec, newRequest(), map[any]any{"email": "user@example.com"})
+	if err != nil {
+		t.Fatalf("SetSessionValue failed: %v", err)
+	}
+
+	cookie := marker(rec)
+	if cookie.HttpOnly || cookie.MaxAge <= 0 {
+		t.Errorf("signing in should set a marker scripts can read, got %+v", cookie)
+	}
+
+	req := newRequest()
+	req.AddCookie(cookie)
+
+	if a.IsAuthenticated(req) {
+		t.Error("the marker alone must not sign anyone in")
+	}
+
+	rec = httptest.NewRecorder()
+
+	err = a.ClearSession(rec, newRequest())
+	if err != nil {
+		t.Fatalf("ClearSession failed: %v", err)
+	}
+
+	if cookie := marker(rec); cookie.MaxAge >= 0 {
+		t.Errorf("signing out should expire the marker, got MaxAge %d", cookie.MaxAge)
+	}
+}

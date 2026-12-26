@@ -108,6 +108,7 @@ templ NoteDisplay(note model.Note, dc model.DisplayContent, project model.Projec
 			@NoteNeighbours(older, newer)
 		</div>
 		<aside class="detail-aside" aria-label="Note details">
+			@EditButton(note.S3Key)
 			<dl class="detail-facts">
 				if project.Title != "" {
 					<div>

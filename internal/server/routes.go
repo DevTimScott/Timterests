@@ -126,6 +126,15 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /admin/documents/delete", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.DeleteDocumentHandler(w, r, *s.Storage, s.auth)
 	}))
+	mux.Handle("GET /admin/documents/edit", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		web.EditDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
+	}))
+	mux.Handle("POST /admin/documents/edit", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		web.SaveEditHandler(w, r, *s.Storage, s.auth)
+	}))
+	mux.Handle("GET /admin/documents/view", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		web.ViewDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
+	}))
 	mux.Handle("GET /admin/upload", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.UploadPageHandler(w, r, s.auth)
 	}))
@@ -209,13 +218,14 @@ func (s *Server) registerSiteRoutes(mux *http.ServeMux) {
 // registration so a new admin route is covered by wrapping it rather than by
 // remembering a guard clause. Handlers keep their own auth checks for direct calls;
 // the method is enforced only by the route pattern. Every POST comes from htmx or
-// downloadForm, so a signed-out POST gets HX-Redirect rather than a redirect the XHR would follow.
+// downloadForm, so a signed-out POST or htmx request gets HX-Redirect rather than a redirect the XHR
+// would follow. Reading HX-Request is safe here because these responses are never stored.
 func (s *Server) requireAuth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", noStoreCacheControl)
 
 		if !auth.IsAdmin(r.Context()) {
-			if r.Method == http.MethodPost {
+			if r.Method == http.MethodPost || r.Header.Get("Hx-Request") == "true" {
 				web.RedirectPage(w, "/login")
 
 				return
