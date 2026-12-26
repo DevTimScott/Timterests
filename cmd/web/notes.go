@@ -151,7 +151,7 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 		return
 	}
 
-	for _, note := range notes {
+	for i, note := range notes {
 		if note.Slug() == slug {
 			body, err := s.GetDocumentBody(r.Context(), note.S3Key)
 			if err != nil {
@@ -166,7 +166,9 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 				Body:  body,
 			}
 
-			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc, noteProject(r.Context(), s, note)))
+			older, newer := noteNeighbours(notes, i)
+
+			err = renderHTML(w, r, http.StatusOK, NotePage(note, dc, noteProject(r.Context(), s, note), older, newer))
 			if err != nil {
 				HandleError(w, r, apperrors.RenderFailed(err), "GetNoteHandler", "render")
 
@@ -178,6 +180,21 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 	}
 
 	HandleError(w, r, apperrors.NotFound(nil), "GetNoteHandler", "findNote")
+}
+
+// noteNeighbours returns the notes written just before and after the one at i, empty where there isn't one.
+func noteNeighbours(notes []model.Note, i int) (model.Note, model.Note) {
+	var older, newer model.Note
+
+	if i+1 < len(notes) {
+		older = notes[i+1]
+	}
+
+	if i > 0 {
+		newer = notes[i-1]
+	}
+
+	return older, newer
 }
 
 // noteProjects returns the projects that notes came from, or none when projects aren't public.

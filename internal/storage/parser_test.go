@@ -35,7 +35,8 @@ func TestMarkdownToHTML(t *testing.T) {
 						<li class="content-text">Item 1</li>
 						<li class="content-text">Item 2</li>
 						</ul>
-						<h2 class="category-subtitle">Subtitle</h2>
+						<h2 class="category-subtitle" id="subtitle">Subtitle
+						<a href="#subtitle" class="heading-link" aria-label="Link to this section">#</a></h2>
 						<p class="content-text"><a href="http://example.com">Link</a></p>`
 
 		// Normalize whitespace for comparison
