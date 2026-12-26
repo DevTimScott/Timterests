@@ -26,7 +26,6 @@ var pageTitlePrefixes = map[string]string{
 	"notes":        "Notes",
 	"projects":     "Projects",
 	"reading-list": "Reading List",
-	"about":        "About",
 	"admin":        "Admin",
 	"writer":       "Writer",
 	"letters":      "Letters",
@@ -39,7 +38,6 @@ func pageDescription(activePage string) string {
 		"notes":        "Notes on software engineering, Go, cloud infrastructure, and lessons from building real systems.",
 		"projects":     "Software projects and builds — from web apps to developer tools.",
 		"reading-list": "Books on software, leadership, and craft — a curated reading list.",
-		"about":        "About the author — software engineer, builder, and lifelong learner.",
 	}
 
 	if desc, ok := descriptions[activePage]; ok {
@@ -54,7 +52,6 @@ var pagePathMap = map[string]string{
 	"notes":        "/notes",
 	"projects":     "/projects",
 	"reading-list": "/reading-list",
-	"about":        "/about",
 }
 
 func pageTitle(activePage string) string {
@@ -142,13 +139,6 @@ func pageJSONLD(activePage string, m MetaProps) string {
 			"logo":        Site().URL + "/assets/images/logo.png",
 			"description": Site().Description,
 		}
-	case "about":
-		data = map[string]any{
-			"@context": "https://schema.org",
-			"@type":    "Person",
-			"name":     Site().AuthorName,
-			"url":      Site().URL + "/about",
-		}
 	default:
 		return ""
 	}
@@ -226,9 +216,6 @@ templ Base(activePage string, metas ...MetaProps) {
 								if showSection(ctx, "reading-list", activePage) {
 									<a href="/reading-list" class={ "nav-link", templ.KV("active", activePage == "reading-list") } { currentPage(activePage, "reading-list")... }>Reading List</a>
 								}
-								if showSection(ctx, "about", activePage) {
-									<a href="/about" class={ "nav-link", templ.KV("active", activePage == "about") } { currentPage(activePage, "about")... }>About</a>
-								}
 								if showSection(ctx, "letters", activePage) {
 									<a href="/letters" class={ "nav-link", templ.KV("active", activePage == "letters") } { currentPage(activePage, "letters")... }>Letters</a>
 								}
@@ -260,9 +247,6 @@ templ Base(activePage string, metas ...MetaProps) {
 						}
 						if showSection(ctx, "reading-list", activePage) {
 							<a href="/reading-list" class="nav-footer-link">Reading List</a>
-						}
-						if showSection(ctx, "about", activePage) {
-							<a href="/about" class="nav-footer-link">About</a>
 						}
 						if showSection(ctx, "letters", activePage) {
 							<a href="/letters" class="nav-footer-link">Letters</a>

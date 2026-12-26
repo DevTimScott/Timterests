@@ -45,7 +45,7 @@ func TestSitemapHandler(t *testing.T) {
 	t.Setenv("SITE_URL", "https://example.com")
 
 	ctx := sections.WithSettings(context.Background(), sections.Settings{
-		"notes": sections.Public, "projects": sections.Public, "reading-list": sections.Public, "about": sections.Public,
+		"notes": sections.Public, "projects": sections.Public, "reading-list": sections.Public,
 	})
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/sitemap.xml", nil)
 	rec := httptest.NewRecorder()
@@ -94,10 +94,10 @@ func TestMetaTagsRendered(t *testing.T) {
 	s := testSetup(t, context.Background())
 	t.Setenv("SITE_URL", "https://example.com")
 
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/about", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes", nil)
 	rec := httptest.NewRecorder()
 
-	web.AboutHandler(rec, req, *s)
+	web.NotesPageHandler(rec, req, *s, "", "")
 
 	body := rec.Body.String()
 
@@ -110,10 +110,10 @@ func TestMetaTagsRendered(t *testing.T) {
 		`name="twitter:card"`,
 		`name="twitter:title"`,
 		`rel="canonical"`,
-		`href="https://example.com/about"`,
+		`href="https://example.com/notes"`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("about page missing meta tag containing %q", want)
+			t.Errorf("notes page missing meta tag containing %q", want)
 		}
 	}
 }

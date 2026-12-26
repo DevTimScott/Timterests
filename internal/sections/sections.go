@@ -35,7 +35,7 @@ type Settings map[string]string
 
 // Names returns the sections that can be toggled, in nav order.
 func Names() []string {
-	return []string{"notes", "projects", "reading-list", "about", "letters"}
+	return []string{"notes", "projects", "reading-list", "letters"}
 }
 
 // IsPublic reports whether name is a section set to Public, or not a section at all.

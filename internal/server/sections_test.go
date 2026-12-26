@@ -150,10 +150,20 @@ func TestMissingSettingsLeaveOnlyHome(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/notes", "/projects", "/reading-list", "/about", "/letters", "/letters/list", "/letters/test-letter",
+		"/notes", "/projects", "/reading-list", "/letters", "/letters/list", "/letters/test-letter",
 	} {
 		if rec := get(t, handler, path, nil); rec.Code != http.StatusNotFound {
 			t.Errorf("%s: status = %d, want 404 with no settings file", path, rec.Code)
+		}
+	}
+}
+
+func TestSettingsForARemovedSectionAreIgnored(t *testing.T) {
+	handler := newServerWithSettings(t, "about: public\nnotes: public\n")
+
+	for path, want := range map[string]int{"/about": http.StatusNotFound, "/notes": http.StatusOK} {
+		if rec := get(t, handler, path, nil); rec.Code != want {
+			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
 		}
 	}
 }
@@ -175,7 +185,7 @@ func TestAdminCanHideASection(t *testing.T) {
 	handler := newServerWithSettings(t, "")
 
 	form := url.Values{"notes": {"admin"}, "projects": {"public"}, "reading-list": {"public"},
-		"about": {"public"}, "letters": {"admin"}}
+		"letters": {"admin"}}
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/admin/sections",
 		strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
