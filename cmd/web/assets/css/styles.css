@@ -770,16 +770,6 @@ a:hover {
 }
 
 /* Article and project pages */
-.detail-hero {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 1.5rem;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-}
-
 /* Body in a readable column, details in a sticky sidebar beside it */
 .detail {
   display: grid;

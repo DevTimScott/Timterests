@@ -60,16 +60,13 @@ templ ProjectPage(project model.Project, dc model.DisplayContent, repository str
 		Title:       project.Title + " | " + Site().Name,
 		URL:         "/projects/" + project.Slug(),
 	}) {
-		@ProjectDisplay(dc, repository, timespan, project.Image, project.Tags)
+		@ProjectDisplay(dc, repository, timespan, project.Tags)
 	}
 }
 
-templ ProjectDisplay(dc model.DisplayContent, repository, timespan, image string, tags []string) {
+templ ProjectDisplay(dc model.DisplayContent, repository, timespan string, tags []string) {
 	<article id="project-container" class="detail">
 		<div class="detail-main">
-			if image != "" {
-				<img class="detail-hero" src={ string(templ.SafeURL(image)) } alt=""/>
-			}
 			<div class="detail-body">
 				@templ.Raw(dc.Body)
 			</div>
@@ -90,6 +87,7 @@ templ ProjectDisplay(dc model.DisplayContent, repository, timespan, image string
 				}
 			</dl>
 			@components.TagList(tags)
+			<a href="/projects" class="detail-link">← All projects</a>
 		</aside>
 	</article>
 }
