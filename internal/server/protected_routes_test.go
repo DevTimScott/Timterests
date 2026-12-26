@@ -23,6 +23,9 @@ func protectedRoutes() []string {
 		"POST /admin/sections",
 		"GET /admin/documents/table",
 		"POST /admin/documents/delete",
+		"GET /admin/documents/edit",
+		"POST /admin/documents/edit",
+		"GET /admin/documents/view",
 		"GET /admin/upload",
 		"POST /admin/upload",
 		"GET /writer",
@@ -72,6 +75,20 @@ func TestProtectedRoutesRedirectWhenSignedOut(t *testing.T) {
 				t.Errorf("redirect must not be cached, got %q", cc)
 			}
 		})
+	}
+}
+
+// An htmx request would swap the login page into the document, so it gets HX-Redirect instead.
+func TestSignedOutEditButtonOpensLogin(t *testing.T) {
+	path := "/admin/documents/edit?key=notes/test-note.yaml"
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
+	req.Header.Set("Hx-Request", "true")
+
+	rec := httptest.NewRecorder()
+	newTestServer(t).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNoContent || rec.Header().Get("Hx-Redirect") != "/login" {
+		t.Errorf("got %d to %q, want an HX-Redirect to /login", rec.Code, rec.Header().Get("Hx-Redirect"))
 	}
 }
 

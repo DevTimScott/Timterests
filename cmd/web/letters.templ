@@ -54,6 +54,7 @@ templ LetterPage(dc model.DisplayContent){
 
 templ LetterDisplay(dc model.DisplayContent) {
     <div id="letter-container">
+        @EditButton(dc.S3Key)
         @templ.Raw(dc.Body)
     </div>
 }

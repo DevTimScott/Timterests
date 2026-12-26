@@ -54,6 +54,7 @@ templ BookPage(book model.ReadingList, dc model.DisplayContent) {
 
 templ BookDisplay(book model.ReadingList, dc model.DisplayContent) {
 	<div id="reading-list-container">
+		@EditButton(dc.S3Key)
 		@templ.Raw(dc.Body)
 		<p class="content-text">Author: { book.Author }</p>
 		<p class="content-text">Published: { book.Published }</p>

@@ -1,0 +1,58 @@
+package web
+
+import "net/url"
+
+// EditButton renders the button that swaps a document for its editor. Public pages are the same for
+// everyone, so it is always there but hidden, and a script shows it to a signed-in admin.
+templ EditButton(key string) {
+	<button
+		type="button"
+		class="button button-sm button-quiet edit-button"
+		hx-get={ "/admin/documents/edit?key=" + url.QueryEscape(key) }
+		hx-target="#main-content"
+		hx-swap="innerHTML show:window:top"
+		hx-on::response-error="showErrorPage(event)"
+		hidden
+	>Edit</button>
+}
+
+// EditForm renders a document in place with its text and details as fields.
+templ EditForm(data WriterFormData) {
+	<form
+		class="detail edit-form"
+		hx-history="false"
+		hx-post="/admin/documents/edit"
+		hx-target="#main-content"
+		hx-select="#main-content"
+		hx-swap="outerHTML show:window:top"
+		hx-disabled-elt="find button[type=submit]"
+		hx-on::response-error="showSaveError(this)"
+		hx-on::send-error="showSaveError(this)"
+	>
+		<input type="hidden" name="document-type" value={ data.DocType }/>
+		<input type="hidden" name="document-key" value={ data.Doc.S3Key }/>
+		<div class="detail-main">
+			<input class="edit-heading edit-title" name="title" aria-label="Title" value={ data.Doc.Title } required/>
+			<input class="edit-heading edit-subtitle" name="subtitle" aria-label="Subtitle" placeholder="Subtitle" value={ data.Doc.Subtitle }/>
+			<textarea class="form-textarea edit-body" name="body" aria-label="Content" required>{ data.Body }</textarea>
+		</div>
+		<aside class="detail-aside" aria-label="Details">
+			<div class="edit-actions">
+				<button type="submit" class="button button-sm">Save</button>
+				<button
+					type="button"
+					class="button button-sm button-quiet"
+					hx-get={ "/admin/documents/view?key=" + url.QueryEscape(data.Doc.S3Key) }
+				>Cancel</button>
+			</div>
+			<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
+			<div>
+				@data.Fields
+				<div class="form-field">
+					<label class="form-label" for="preview">Preview:</label>
+					<textarea class="form-input" id="preview" name="preview" rows="4">{ data.Doc.Preview }</textarea>
+				</div>
+			</div>
+		</aside>
+	</form>
+}
