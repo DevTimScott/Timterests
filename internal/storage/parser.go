@@ -13,14 +13,22 @@ import (
 	"time"
 
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
 )
 
-// MarkdownToHTML converts raw markdown bytes to styled HTML.
+var sectionHeading = regexp.MustCompile(`(<h[23] id="([^"]+)">.*?)(</h[23]>)`)
+
+const sectionLink = `$1<a href="#$2" class="heading-link" aria-label="Link to this section">#</a>$3`
+
+// MarkdownToHTML converts raw markdown bytes to styled HTML, with a link to itself on each section heading.
 func MarkdownToHTML(content []byte) (string, error) {
 	var buf bytes.Buffer
 
 	md := goldmark.New(
+		goldmark.WithParserOptions(
+			parser.WithAutoHeadingID(),
+		),
 		goldmark.WithRendererOptions(
 			html.WithHardWraps(),
 		),
@@ -35,8 +43,9 @@ func MarkdownToHTML(content []byte) (string, error) {
 
 	body := buf.String()
 	body = strings.ReplaceAll(body, "<p>", `<p class="content-text">`)
-	body = strings.ReplaceAll(body, "<h1>", `<h1 class="category-title">`)
-	body = strings.ReplaceAll(body, "<h2>", `<h2 class="category-subtitle">`)
+	body = sectionHeading.ReplaceAllString(body, sectionLink)
+	body = strings.ReplaceAll(body, "<h1 ", `<h1 class="category-title" `)
+	body = strings.ReplaceAll(body, "<h2 ", `<h2 class="category-subtitle" `)
 	body = strings.ReplaceAll(body, "<li>", `<li class="content-text">`)
 
 	return body, nil

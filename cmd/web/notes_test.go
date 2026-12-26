@@ -140,7 +140,9 @@ func TestNoteYearOfTheWork(t *testing.T) {
 
 		note := model.Note{Date: "2026-01-01", Year: year}
 
-		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(context.Background(), &page)
+		display := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}, model.Note{}, model.Note{})
+
+		err := display.Render(context.Background(), &page)
 		if err != nil {
 			t.Fatalf("failed to render note: %v", err)
 		}
@@ -186,13 +188,47 @@ func TestNotesGroupedByYear(t *testing.T) {
 	}
 }
 
+func TestNoteLinksToNeighbours(t *testing.T) {
+	s := storagetest.New(t, t.TempDir())
+
+	for name, date := range map[string]string{"first": "2026-01-01", "second": "2026-02-01", "third": "2026-03-01"} {
+		for ext, content := range map[string]string{".yaml": "title: " + name + "\ndate: \"" + date + "\"\n", ".md": "Body"} {
+			err := s.WriteFile(context.Background(), "notes/"+name+ext, []byte(content))
+			if err != nil {
+				t.Fatalf("failed to write note: %v", err)
+			}
+		}
+	}
+
+	for slug, want := range map[string][2]string{
+		"first": {"", "/notes/second"}, "second": {"/notes/first", "/notes/third"}, "third": {"/notes/second", ""},
+	} {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/notes/"+slug, nil)
+		rec := httptest.NewRecorder()
+
+		web.GetNoteHandler(rec, req, *s, slug)
+
+		doc, err := goquery.NewDocumentFromReader(rec.Body)
+		if err != nil {
+			t.Fatalf("failed to read template: %v", err)
+		}
+
+		got := [2]string{doc.Find("a.note-older").AttrOr("href", ""), doc.Find("a.note-newer").AttrOr("href", "")}
+		if got != want {
+			t.Errorf("%s: older and newer = %v, want %v", slug, got, want)
+		}
+	}
+}
+
 func TestNoteLastUpdated(t *testing.T) {
 	for updated, want := range map[string]bool{"": false, "2026-01-01": false, "2026-01-15": true} {
 		var page strings.Builder
 
 		note := model.Note{Date: "2026-01-01", Updated: updated}
 
-		err := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}).Render(t.Context(), &page)
+		display := web.NoteDisplay(note, model.DisplayContent{}, model.Project{}, model.Note{}, model.Note{})
+
+		err := display.Render(t.Context(), &page)
 		if err != nil {
 			t.Fatalf("failed to render note: %v", err)
 		}

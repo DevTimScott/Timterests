@@ -638,6 +638,27 @@ a:hover {
   margin-top: 2.25rem;
 }
 
+.note-neighbours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  max-width: var(--prose-width);
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.note-newer {
+  grid-column: 2;
+  text-align: right;
+}
+
+.note-neighbour-label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-quiet);
+}
+
 .project-notes {
   max-width: var(--prose-width);
   margin-top: 2.5rem;
@@ -727,6 +748,21 @@ a:hover {
 .detail-body h2 {
   margin: 2.25rem 0 0.5rem;
   font-size: 1.3rem;
+}
+
+.heading-link {
+  margin-left: 0.4rem;
+  color: var(--text-quiet);
+  opacity: 0;
+}
+
+.heading-link:focus-visible,
+:is(h2, h3):is(:hover, :target) > .heading-link {
+  opacity: 1;
+}
+
+h1 + h2 > .heading-link {
+  display: none;
 }
 
 .detail-body pre {
