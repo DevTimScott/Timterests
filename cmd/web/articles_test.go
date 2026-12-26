@@ -32,7 +32,7 @@ func TestArticleListRendering(t *testing.T) {
 			t.Error("expected title element to be rendered, but it wasn't")
 		}
 		// Expect the page name to be set correctly.
-		categoryTitle := "Articles"
+		categoryTitle := "Notes"
 		if actualPageName := doc.Find("h1.category-title").Text(); actualPageName != categoryTitle {
 			t.Errorf("expected page name %q, got %q", categoryTitle, actualPageName)
 		}

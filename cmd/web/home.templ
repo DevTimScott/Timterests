@@ -25,8 +25,8 @@ templ HomeContent(articles []model.Article, projects []model.Project) {
 
 templ Introduction() {
 	<section class="home-hero">
-		<h1 class="home-title">A developer's notebook of languages, tools and things worth remembering.</h1>
-		<p class="home-lead">My personal repository of knowledge, discoveries, and interests from 8+ years of coding.</p>
+		<h1 class="home-title">Technical notes on the things I learn while building software.</h1>
+		<p class="home-lead">A working journal of languages, tools and systems, written down so I remember them.</p>
 	</section>
 }
 
@@ -40,20 +40,17 @@ templ HomeSectionHeader(id, title, href, linkText string) {
 
 templ RecentArticles(articles []model.Article) {
 	<section class="home-section" aria-labelledby="latest-heading">
-		@HomeSectionHeader("latest-heading", "Recent writing", "/articles", "All articles")
+		@HomeSectionHeader("latest-heading", "Latest notes", "/articles", "All notes")
 		if len(articles) > 0 {
-			<ul class="home-list">
+			<ul class="page-list home-notes">
 				for _, article := range articles {
 					<li>
-						<a class="home-list-item" href={ templ.SafeURL("/articles/" + article.Slug()) }>
-							<span class="home-list-title">{ article.Title }</span>
-							<time class="home-list-date" datetime={ article.Date }>{ article.Date }</time>
-						</a>
+						@ArticleCard(article).LargeCard()
 					</li>
 				}
 			</ul>
 		} else {
-			<p class="home-row-text">No articles yet.</p>
+			<p class="home-row-text">No notes yet.</p>
 		}
 	</section>
 }

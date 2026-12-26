@@ -986,32 +986,30 @@ a:hover {
   margin-top: 1rem;
 }
 
-.home-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The newest note leads the list, stacked and larger than the rows below it */
+.home-notes li:first-child .card-container {
+  display: block;
+  padding: 1.75rem 0 2rem;
 }
 
-.home-list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
+.home-notes li:first-child .card-container .card-content {
+  display: block;
 }
 
-.home-list-title {
-  min-width: 0;
+.home-notes li:first-child .card-container .card-title {
+  margin: 0.5rem 0 0.75rem;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.home-notes li:first-child .card-container .card-body {
   font-size: 1.15rem;
-  font-weight: 500;
 }
 
-.home-list-date {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  color: var(--text-quiet);
+.home-notes li:first-child .card-container .tag-list {
+  justify-content: flex-start;
+  margin-top: 1rem;
 }
 
 .home-row-text {

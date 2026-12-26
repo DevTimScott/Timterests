@@ -40,7 +40,7 @@ templ ArticlesListPage(articles []model.Article, tags []string, design string) {
 	@Base("articles") {
 		<div id="articles-container">
 		    <div class="header-controls">
-				<h1 class="category-title">Articles</h1>
+				<h1 class="category-title">Notes</h1>
 				<div>
 					@components.FilterTags("/articles/list", tags)
                     @components.FilterDesign("/articles/list", design)
@@ -110,7 +110,7 @@ templ ArticleDisplay(article model.Article, dc model.DisplayContent) {
 				</div>
 			</dl>
 			@components.TagList(article.Tags)
-			<a href="/articles" class="detail-link">← All articles</a>
+			<a href="/articles" class="detail-link">← All notes</a>
 		</aside>
 	</article>
 }

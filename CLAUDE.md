@@ -45,7 +45,7 @@ cmd/api/main.go → internal/server/server.go (NewServer)
 
 ### Content Types
 
-Four content types all embed `model.Document`: `Article` (has `date`), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{articles,projects,reading-list,letters}/` in the S3 bucket.
+Four content types all embed `model.Document`: `Article` (has `date`), `Project`, `ReadingList` (has `author`, `link`), `Letter`. Each is stored as a `.yaml` + `.md` pair under `{articles,projects,reading-list,letters}/` in the S3 bucket. The site calls articles "Notes"; the code, bucket and URLs still say `articles`.
 
 Each document's URL is its filename slug under its type, e.g. `/articles/building-timterests-2026-03-01`, from `Document.Slug()`. `list` is reserved for the list fragment, so the writer and upload reject it (`model.ValidateSlug`). The list position (`Document.ID`) shifts as documents are added, so never put it in a link.
 
