@@ -82,6 +82,10 @@ watch:
             fi; \
         fi
 
+# Screenshot every page at phone, desktop and ultra-wide sizes (needs Google Chrome)
+shots: build
+	@./scripts/shots.sh
+
 # Regenerate architecture diagrams (needs Graphviz and uv)
 diagrams:
 	@if ! command -v uv > /dev/null; then \
@@ -108,4 +112,4 @@ deploy:
 	fi
 
 
-.PHONY: all build run test coverage clean watch create-user deploy complexity docker-run docker-down diagrams
+.PHONY: all build run test coverage clean watch create-user deploy complexity docker-run docker-down diagrams shots
