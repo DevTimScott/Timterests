@@ -1,10 +1,42 @@
-// showEditButtons reveals the Edit and New buttons to a signed-in admin, and loads the list
-// with drafts. The server still checks every request.
-function showEditButtons() {
-    if (!/(^|; )signed_in=/.test(document.cookie)) return;
+// A page missing from htmx's history is loaded whole, so Back never shows one from the other view.
+htmx.config.refreshOnHistoryMiss = true;
+
+// hasCookie reports whether a cookie that scripts can read is set.
+function hasCookie(name) {
+    return document.cookie.split('; ').some(cookie => cookie.startsWith(name + '='));
+}
+
+// showAdminControls reveals the header switch to a signed-in admin and, unless they are viewing the
+// site as a visitor, the Edit and New buttons and the list with drafts. The server still checks every request.
+function showAdminControls() {
+    if (!hasCookie('signed_in')) return;
+
+    const visitor = hasCookie('view_as_visitor');
+    document.querySelectorAll('.visitor-switch').forEach(button => {
+        button.hidden = false;
+        button.setAttribute('aria-checked', visitor);
+    });
+    if (visitor) return;
 
     document.querySelectorAll('.edit-button').forEach(button => button.hidden = false);
     showDrafts();
+}
+
+// toggleVisitorView switches between the admin's and the visitor's view, and loads the page again.
+function toggleVisitorView() {
+    const form = unsavedForm();
+    if (form && !confirm('Leave without saving your changes?')) return;
+    if (form) delete form.dataset.changed;
+
+    document.cookie = hasCookie('view_as_visitor')
+        ? 'view_as_visitor=; path=/; max-age=0'
+        : 'view_as_visitor=true; path=/; secure; samesite=lax';
+    localStorage.removeItem('htmx-history-cache');
+
+    const url = new URL(location.href);
+    url.searchParams.delete('show');
+    history.replaceState(history.state, '', url);
+    location.reload();
 }
 
 // showDrafts swaps a public list for the one with drafts, which only the server can send to an admin.
@@ -32,8 +64,21 @@ function unsavedForm() {
     return document.querySelector('.edit-form[data-changed]');
 }
 
-window.addEventListener('pageshow', showEditButtons);
-document.addEventListener('htmx:load', showEditButtons);
+window.addEventListener('pageshow', function (event) {
+    const button = document.querySelector('.visitor-switch');
+    if (event.persisted && button?.getAttribute('aria-checked') !== String(hasCookie('view_as_visitor'))) {
+        location.reload();
+
+        return;
+    }
+
+    showAdminControls();
+});
+document.addEventListener('htmx:load', showAdminControls);
+
+document.addEventListener('click', function (event) {
+    if (event.target.closest('.visitor-switch')) toggleVisitorView();
+});
 
 document.addEventListener('input', function (event) {
     const form = event.target.closest('.edit-form');

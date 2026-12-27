@@ -238,3 +238,23 @@ func TestSessionCookieIsAcceptedOnlyWhenSignedAndRecent(t *testing.T) {
 		})
 	}
 }
+
+func TestSigningInTurnsOffVisitorView(t *testing.T) {
+	t.Parallel()
+
+	a := auth.NewAuth("test-session", testSessionKey)
+	rec := httptest.NewRecorder()
+
+	err := a.SetSessionValue(rec, newRequest(), map[any]any{"email": "user@example.com"})
+	if err != nil {
+		t.Fatalf("SetSessionValue failed: %v", err)
+	}
+
+	for _, cookie := range rec.Result().Cookies() {
+		if cookie.Name == "view_as_visitor" && cookie.MaxAge < 0 {
+			return
+		}
+	}
+
+	t.Error("signing in should clear the view_as_visitor cookie")
+}

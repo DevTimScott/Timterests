@@ -284,6 +284,44 @@ a:hover {
   gap: 0.25rem;
 }
 
+.visitor-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-quiet);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.visitor-switch[hidden] {
+  display: none;
+}
+
+/* The knob is a dot in a pill, on the right when the switch is on */
+.visitor-switch::after {
+  content: "";
+  width: 1.9rem;
+  height: 1.05rem;
+  margin-left: 0.2rem;
+  border: 1px solid currentcolor;
+  border-radius: 1rem;
+  background: radial-gradient(circle at 0.5rem 50%, currentcolor 0.3rem, transparent 0.35rem);
+}
+
+.visitor-switch[aria-checked="true"] {
+  color: var(--text);
+  border-color: currentcolor;
+}
+
+.visitor-switch[aria-checked="true"]::after {
+  background: radial-gradient(circle at calc(100% - 0.5rem) 50%, currentcolor 0.3rem, transparent 0.35rem);
+}
+
 .nav-link {
   display: inline-flex;
   align-items: center;
@@ -1552,6 +1590,19 @@ h1 + h2 > .heading-link {
     flex-wrap: nowrap;
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .visitor-switch {
+    order: 2;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0;
+    text-transform: capitalize;
+    border: 0;
+  }
+
+  .visitor-switch-verb {
+    display: none;
   }
 
   .site-header-inner {

@@ -18,12 +18,13 @@ func NewAuth(sessionName, sessionKey string) *Auth {
 	}
 }
 
-// IsAuthenticated checks if the user is authenticated based on session values.
+// IsAuthenticated checks if the user is authenticated based on session values. An admin viewing the site as
+// a visitor is not, so every page and route treats them as one.
 func (a *Auth) IsAuthenticated(r *http.Request) bool {
 	// Check if the user is authenticated
 	session := a.store.GetSessionValue(r, "email")
 
-	return session != ""
+	return session != "" && !viewsAsVisitor(r)
 }
 
 // ClearSession signs the user out by dropping the session.
