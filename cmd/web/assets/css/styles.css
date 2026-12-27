@@ -923,7 +923,7 @@ h1 + h2 > .heading-link {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 1rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
@@ -1140,6 +1140,7 @@ h1 + h2 > .heading-link {
 .button {
   background-color: var(--button-bg);
   color: var(--button-text);
+  font-family: inherit;
   font-weight: 600;
   font-size: 1rem;
   padding: 0.75rem 1.5rem;
@@ -1360,7 +1361,16 @@ h1 + h2 > .heading-link {
   box-shadow: none;
 }
 
-/* Editing a document in place */
+/* Editing a document in place. Buttons are as tall as the filters and fields beside them. */
+.edit-button,
+.edit-actions .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+}
+
 .edit-button {
   justify-self: start;
   align-self: start;
@@ -1452,6 +1462,13 @@ h1 + h2 > .heading-link {
   display: flex;
   gap: 0.5rem;
   white-space: nowrap;
+}
+
+/* Together they fill the column, lined up with the fields below */
+.edit-actions .button {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 0.5rem;
 }
 
 .edit-after {

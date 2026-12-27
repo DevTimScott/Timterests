@@ -21,7 +21,7 @@ templ WriterDisplay(data WriterFormData) {
 }
 
 templ WriterFormContent(data WriterFormData) {
-    <form id="writer-form" hx-post="/write" hx-on::response-error="showErrorPage(event)">
+    <form id="writer-form" hx-post="/write" hx-on::response-error="showSaveError(this, event)" hx-on::send-error="showSaveError(this, event)">
         if data.Doc.S3Key != "" {
             <input type="hidden" name="document-type" value={data.DocType}>
             <input type="hidden" name="document-key" value={data.Doc.S3Key}>
@@ -50,6 +50,7 @@ templ WriterFormContent(data WriterFormData) {
         <div class="form-field">
             <button class="button" type="submit">Submit</button>
         </div>
+        @SaveErrors()
         <div class="form-field">
             @components.DownloadNewDocumentButton(true)
         </div>

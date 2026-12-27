@@ -307,14 +307,21 @@ func TestNewDraftThenPublish(t *testing.T) {
 	}
 }
 
-func TestNewDocumentNeverReplacesAnother(t *testing.T) {
+func TestNewDocumentWithATakenNameIsRefused(t *testing.T) {
 	s := editableStorage(t)
+	saveEdit(t, s, newDocument(t, s, "projects"))
 
-	for _, want := range []string{"/projects/half-written", "/projects/half-written-2", "/projects/half-written-3"} {
-		rec := saveEdit(t, s, newDocument(t, s, "projects"))
-		if got := rec.Header().Get("Hx-Push-Url"); got != want {
-			t.Errorf("new document's address = %q, want %q", got, want)
-		}
+	before := savedFields(t, s, "projects/half-written.yaml")
+	form := newDocument(t, s, "projects")
+	form.Set("preview", "A different project with the same name")
+
+	rec := saveEdit(t, s, form)
+	if rec.Code != http.StatusConflict || rec.Header().Get("Hx-Push-Url") != "" {
+		t.Errorf("saving a taken name: got %d, want 409 and no new address", rec.Code)
+	}
+
+	if after := savedFields(t, s, "projects/half-written.yaml"); !reflect.DeepEqual(after, before) {
+		t.Errorf("the saved document changed from %v to %v", before, after)
 	}
 }
 

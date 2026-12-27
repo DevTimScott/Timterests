@@ -11,7 +11,7 @@ import (
 templ EditButton(dc model.DisplayContent) {
 	<button
 		type="button"
-		class="button button-sm button-quiet edit-button"
+		class="button button-quiet edit-button"
 		hx-get={ "/admin/documents/edit?key=" + url.QueryEscape(dc.S3Key) }
 		hx-target="#main-content"
 		hx-swap="innerHTML show:window:top"
@@ -28,7 +28,7 @@ templ EditButton(dc model.DisplayContent) {
 templ NewButton(docType, name string) {
 	<button
 		type="button"
-		class="button button-sm edit-button"
+		class="button edit-button"
 		hx-get={ "/admin/documents/new?type=" + docType }
 		hx-target="#main-content"
 		hx-swap="innerHTML show:window:top"
@@ -70,6 +70,12 @@ func cancelURL(data WriterFormData) string {
 	return "/admin/documents/view?key=" + url.QueryEscape(data.Doc.S3Key)
 }
 
+// SaveErrors renders the messages a form shows when its save fails. A script reveals the one that applies.
+templ SaveErrors() {
+	<p class="edit-error name-taken" role="alert" hidden>That name is already taken, so nothing was saved. Change the title and save again.</p>
+	<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
+}
+
 // EditForm renders a document in place with its text and details as fields. In a new document or a draft
 // the first submit button saves the draft, so pressing Enter never publishes.
 templ EditForm(data WriterFormData) {
@@ -81,8 +87,8 @@ templ EditForm(data WriterFormData) {
 		hx-select="#main-content"
 		hx-swap="outerHTML show:window:top"
 		hx-disabled-elt=".edit-form button[type=submit]"
-		hx-on::response-error="showSaveError(this)"
-		hx-on::send-error="showSaveError(this)"
+		hx-on::response-error="showSaveError(this, event)"
+		hx-on::send-error="showSaveError(this, event)"
 	>
 		<input type="hidden" name="document-type" value={ data.DocType }/>
 		if data.Doc.S3Key != "" {
@@ -100,21 +106,21 @@ templ EditForm(data WriterFormData) {
 						type="submit"
 						name="draft"
 						value="true"
-						class="button button-sm button-quiet edit-after"
+						class="button button-quiet edit-after"
 						onclick="return this.form.elements.title.reportValidity()"
 						formnovalidate
 					>Save draft</button>
-					<button type="submit" name="draft" value="false" class="button button-sm">Publish</button>
+					<button type="submit" name="draft" value="false" class="button">Publish</button>
 				} else {
-					<button type="submit" class="button button-sm">Save</button>
+					<button type="submit" class="button">Save</button>
 				}
 				<button
 					type="button"
-					class="button button-sm button-quiet edit-after"
+					class="button button-quiet edit-after"
 					hx-get={ cancelURL(data) }
 				>Cancel</button>
 			</div>
-			<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
+			@SaveErrors()
 			<div>
 				@data.Fields
 				<div class="form-field">

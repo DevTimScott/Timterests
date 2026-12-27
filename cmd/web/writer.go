@@ -158,9 +158,13 @@ func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppErr
 			return "", apperrors.StorageFailed(err)
 		}
 	} else {
-		yamlKey, err = unusedKey(r.Context(), s, yamlKey)
+		taken, err := documentExists(r.Context(), s, yamlKey)
 		if err != nil {
 			return "", apperrors.StorageFailed(err)
+		}
+
+		if taken {
+			return "", apperrors.NameTaken(nil)
 		}
 	}
 
@@ -182,24 +186,20 @@ func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppErr
 	return yamlKey, nil
 }
 
-// unusedKey returns key, or key with the first number that makes it free, so a new document never replaces another.
-func unusedKey(ctx context.Context, s storage.Storage, key string) (string, error) {
-	candidate := key
-
-	for n := 2; ; n++ {
-		file, err := s.GetFile(ctx, candidate)
-		if errors.Is(err, storage.ErrNotFound) {
-			return candidate, nil
-		}
-
-		if err != nil {
-			return "", fmt.Errorf("failed to check for %s: %w", candidate, err)
-		}
-
-		storage.CloseLogged(file, candidate)
-
-		candidate = fmt.Sprintf("%s-%d.yaml", strings.TrimSuffix(key, ".yaml"), n)
+// documentExists reports whether a document is already saved at key.
+func documentExists(ctx context.Context, s storage.Storage, key string) (bool, error) {
+	file, err := s.GetFile(ctx, key)
+	if errors.Is(err, storage.ErrNotFound) {
+		return false, nil
 	}
+
+	if err != nil {
+		return false, fmt.Errorf("failed to check for %s: %w", key, err)
+	}
+
+	storage.CloseLogged(file, key)
+
+	return true, nil
 }
 
 // keepOtherFields copies the fields the form doesn't show from the saved document, so an edit never drops them.

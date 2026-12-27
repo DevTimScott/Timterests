@@ -19,9 +19,12 @@ function showDrafts() {
     htmx.ajax('GET', url.pathname + url.search, { target: '#main-content', select: '#main-content', swap: 'outerHTML' });
 }
 
-// showSaveError tells the editor its save failed, leaving the text in place.
-function showSaveError(form) {
-    form.querySelector('.edit-error').hidden = false;
+// showSaveError tells the editor why its save failed, leaving the text in place.
+function showSaveError(form, event) {
+    const taken = event.detail.xhr.status === 409;
+    form.querySelectorAll('.edit-error').forEach(message => {
+        message.hidden = message.classList.contains('name-taken') !== taken;
+    });
 }
 
 // unsavedForm returns the open editor when it has changes that aren't saved.

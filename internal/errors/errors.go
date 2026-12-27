@@ -78,6 +78,11 @@ func getRegistry() map[string]errorDef {
 			"The request contained invalid data.",
 			SeverityWarning, http.StatusBadRequest,
 		},
+		"NAME_TAKEN": {
+			"NAME_TAKEN",
+			"A document with this name already exists.",
+			SeverityWarning, http.StatusConflict,
+		},
 		"UNAUTHORIZED": {
 			"UNAUTHORIZED",
 			"Authentication required.",
@@ -130,6 +135,7 @@ func New(code string, err error) *AppError {
 func InternalServerError(err error) *AppError { return New("INTERNAL_SERVER_ERROR", err) }
 func NotFound(err error) *AppError            { return New("NOT_FOUND", err) }
 func BadRequest(err error) *AppError          { return New("BAD_REQUEST", err) }
+func NameTaken(err error) *AppError           { return New("NAME_TAKEN", err) }
 func Unauthorized(err error) *AppError        { return New("UNAUTHORIZED", err) }
 func StorageFailed(err error) *AppError       { return New("STORAGE_FAILED", err) }
 func RenderFailed(err error) *AppError        { return New("RENDER_FAILED", err) }
