@@ -76,6 +76,18 @@ templ SaveErrors() {
 	<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
 }
 
+// SaveHiddenButton renders the button that saves a document where only an admin can see it.
+templ SaveHiddenButton(label string) {
+	<button
+		type="submit"
+		name="draft"
+		value="true"
+		class="button button-quiet edit-after"
+		onclick="return this.form.elements.title.reportValidity()"
+		formnovalidate
+	>{ label }</button>
+}
+
 // EditForm renders a document in place with its text and details as fields. In a new document or a draft
 // the first submit button saves the draft, so pressing Enter never publishes.
 templ EditForm(data WriterFormData) {
@@ -102,17 +114,11 @@ templ EditForm(data WriterFormData) {
 		<aside class="detail-aside" aria-label="Details">
 			<div class="edit-actions">
 				if data.Doc.Draft || data.Doc.S3Key == "" {
-					<button
-						type="submit"
-						name="draft"
-						value="true"
-						class="button button-quiet edit-after"
-						onclick="return this.form.elements.title.reportValidity()"
-						formnovalidate
-					>Save draft</button>
+					@SaveHiddenButton("Save draft")
 					<button type="submit" name="draft" value="false" class="button">Publish</button>
 				} else {
 					<button type="submit" class="button">Save</button>
+					@SaveHiddenButton("Hide")
 				}
 				<button
 					type="button"

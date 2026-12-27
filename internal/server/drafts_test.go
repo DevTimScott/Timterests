@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"maps"
 	"net/http"
 	"os"
 	"strings"
@@ -11,8 +12,9 @@ import (
 	"timterests/internal/storage/storagetest"
 )
 
-// newServerWithDrafts serves the fixtures plus a draft of every type, with every section public.
-func newServerWithDrafts(t *testing.T) http.Handler {
+// newServerWithDrafts serves the fixtures plus a draft of every type, with every section public. Extra
+// files replace fixtures of the same name.
+func newServerWithDrafts(t *testing.T, extra map[string]string) http.Handler {
 	t.Helper()
 
 	t.Setenv("PORT", "18084")
@@ -36,6 +38,8 @@ func newServerWithDrafts(t *testing.T) http.Handler {
 		files[name+"/secret-plan.md"] = "# Secret plan\n\nBody"
 	}
 
+	maps.Copy(files, extra)
+
 	for key, content := range files {
 		err = store.WriteFile(t.Context(), key, []byte(content))
 		if err != nil {
@@ -47,7 +51,7 @@ func newServerWithDrafts(t *testing.T) http.Handler {
 }
 
 func TestVisitorsNeverSeeDrafts(t *testing.T) {
-	handler := newServerWithDrafts(t)
+	handler := newServerWithDrafts(t, nil)
 
 	for _, path := range []string{
 		"/", "/notes", "/notes?project=timterests", "/notes/test-note", "/projects", "/projects/list",
@@ -69,7 +73,7 @@ func TestVisitorsNeverSeeDrafts(t *testing.T) {
 }
 
 func TestDraftPageOpensOnlyForAnAdmin(t *testing.T) {
-	handler := newServerWithDrafts(t)
+	handler := newServerWithDrafts(t, nil)
 
 	for _, name := range sections.Names() {
 		path := "/" + name + "/secret-plan"
@@ -90,7 +94,7 @@ func TestDraftPageOpensOnlyForAnAdmin(t *testing.T) {
 }
 
 func TestAdminListsMixAndFilterDrafts(t *testing.T) {
-	handler := newServerWithDrafts(t)
+	handler := newServerWithDrafts(t, nil)
 	published := map[string]string{
 		"/notes": "Test Note", "/projects": "Test Project", "/reading-list": "Test Book", "/letters": "Test Letter",
 		"/projects/list": "Test Project", "/reading-list/list": "Test Book", "/letters/list": "Test Letter",
@@ -115,7 +119,7 @@ func TestAdminListsMixAndFilterDrafts(t *testing.T) {
 }
 
 func TestDraftsKeepTheirPlaceAndMark(t *testing.T) {
-	body := get(t, newServerWithDrafts(t), "/notes?show=all", adminCookie(t)).Body.String()
+	body := get(t, newServerWithDrafts(t, nil), "/notes?show=all", adminCookie(t)).Body.String()
 
 	if strings.Index(body, "Secret plan") > strings.Index(body, "Test Note") {
 		t.Error("the newer draft should come before the older published note")
@@ -123,5 +127,32 @@ func TestDraftsKeepTheirPlaceAndMark(t *testing.T) {
 
 	if strings.Count(body, `class="draft-badge"`) != 1 {
 		t.Error("only the draft should be marked as one")
+	}
+}
+
+func TestHiddenProjectLeavesItsNotes(t *testing.T) {
+	link := `/projects/timterests"`
+	filter := `value="timterests"`
+
+	shown := newServerWithDrafts(t, nil)
+	hidden := newServerWithDrafts(t, map[string]string{
+		"projects/timterests.yaml": "title: Timterests\ndraft: true\n",
+	})
+
+	for path, mention := range map[string]string{
+		"/": link, "/projects": link, "/notes/test-note": link, "/notes": filter, "/sitemap.xml": "/projects/timterests<",
+	} {
+		if !strings.Contains(get(t, shown, path, nil).Body.String(), mention) {
+			t.Errorf("%s should mention the project while it is published", path)
+		}
+
+		rec := get(t, hidden, path, nil)
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), mention) {
+			t.Errorf("%s: got %d, and it should not mention the hidden project", path, rec.Code)
+		}
+	}
+
+	if rec := get(t, hidden, "/projects/timterests", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("hidden project as visitor: got %d, want 404", rec.Code)
 	}
 }

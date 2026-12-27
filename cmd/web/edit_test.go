@@ -325,10 +325,34 @@ func TestNewDocumentWithATakenNameIsRefused(t *testing.T) {
 	}
 }
 
-func TestPublishedDocumentHasOneSaveButton(t *testing.T) {
-	doc, _ := openEditor(t, testSetup(t, t.Context()), "notes/test-note.yaml")
+func TestHideThenPublishKeepsTheDocument(t *testing.T) {
+	s := editableStorage(t)
 
-	if got := doc.Find(".edit-form button[type=submit]").Text(); got != "Save" {
-		t.Errorf("submit buttons = %q, want only Save", got)
+	for _, key := range editableDocuments() {
+		before := savedFields(t, s, key)
+		doc, form := openEditor(t, s, key)
+
+		if got := doc.Find(".edit-form button[type=submit]").Text(); got != "SaveHide" {
+			t.Errorf("%s: submit buttons = %q, want Save then Hide", key, got)
+		}
+
+		form.Set("draft", "true")
+
+		if parsePage(t, saveEdit(t, s, form)).Find(".draft-label").Length() != 1 {
+			t.Errorf("%s: a hidden document should be marked as a draft", key)
+		}
+
+		if savedFields(t, s, key)["draft"] != true {
+			t.Errorf("%s: expected it to be hidden", key)
+		}
+
+		_, form = openEditor(t, s, key)
+		form.Set("draft", "false")
+		saveEdit(t, s, form)
+
+		after := savedFields(t, s, key)
+		if after["draft"] != false || after["date"] != before["date"] || after["title"] != before["title"] {
+			t.Errorf("%s: fields after publishing again = %v, want those of %v", key, after, before)
+		}
 	}
 }
