@@ -38,7 +38,7 @@ func TestViewingAsVisitorMatchesAVisitor(t *testing.T) {
 	visitorView := &http.Cookie{Name: "view_as_visitor", Value: "true"}
 
 	for name, handler := range map[string]http.Handler{
-		"public sections": newServerWithDrafts(t),
+		"public sections": newServerWithDrafts(t, nil),
 		"hidden sections": newServerWithSettings(t, ""),
 	} {
 		for _, route := range routes {
