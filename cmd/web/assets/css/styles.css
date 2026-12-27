@@ -1639,17 +1639,17 @@ h1 + h2 > .heading-link {
   }
 
   /* Two filters share the row, each under its label */
-  .note-filters:has(.filter-field + .filter-field) {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
   }
 
-  .note-filters .filter-field:not(:only-child) {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) .filter-field:not([hidden]) {
     display: block;
   }
 
-  .note-filters .filter-field:not(:only-child) .filter-select {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) .filter-select {
     width: 100%;
     margin-top: 0.25rem;
   }
