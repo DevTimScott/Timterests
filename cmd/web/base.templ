@@ -171,6 +171,14 @@ templ headMeta(activePage string, m MetaProps) {
 	}
 }
 
+// VisitorSwitch renders the switch that shows an admin the site as a visitor gets it. It is in every page,
+// and starts hidden; a script reveals it when the signed-in marker cookie is set.
+templ VisitorSwitch() {
+	<button type="button" class="visitor-switch" role="switch" aria-checked="false" aria-label="View as visitor" hidden>
+		<span class="visitor-switch-verb">View as</span> visitor
+	</button>
+}
+
 templ Base(activePage string, metas ...MetaProps) {
 	<!DOCTYPE html>
 	<html lang="en">
@@ -228,6 +236,7 @@ templ Base(activePage string, metas ...MetaProps) {
 							</div>
 						</nav>
 					}
+					@VisitorSwitch()
 				</div>
 			</header>
 			<main id="main-content" class="main-content" aria-live="polite">

@@ -2,9 +2,15 @@ package auth_test
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"time"
 
 	"timterests/internal/auth"
 )
@@ -177,4 +183,78 @@ func TestSignedInMarker(t *testing.T) {
 	if cookie := marker(rec); cookie.MaxAge >= 0 {
 		t.Errorf("signing out should expire the marker, got MaxAge %d", cookie.MaxAge)
 	}
+}
+
+// signedCookie returns a session cookie for a signed-in admin, issued the given time ago and signed with key.
+func signedCookie(t *testing.T, key string, age time.Duration) *http.Cookie {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+
+	err := auth.NewAuth("test-session", key).SetSessionValue(rec, newRequest(), map[any]any{"email": "user@example.com"})
+	if err != nil {
+		t.Fatalf("SetSessionValue failed: %v", err)
+	}
+
+	cookie := rec.Result().Cookies()[0]
+
+	decoded, err := base64.URLEncoding.DecodeString(cookie.Value)
+	if err != nil {
+		t.Fatalf("failed to decode the session cookie: %v", err)
+	}
+
+	payload := fmt.Sprintf("%d|%s", time.Now().Add(-age).Unix(), strings.SplitN(string(decoded), "|", 3)[1])
+	mac := hmac.New(sha256.New, []byte(key))
+	mac.Write([]byte(cookie.Name + "|" + payload))
+
+	cookie.Value = base64.URLEncoding.EncodeToString(append([]byte(payload+"|"), mac.Sum(nil)...))
+
+	return cookie
+}
+
+func TestSessionCookieIsAcceptedOnlyWhenSignedAndRecent(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		cookie *http.Cookie
+		want   bool
+	}{
+		"signed 23 hours ago":       {signedCookie(t, testSessionKey, 23*time.Hour), true},
+		"signed 25 hours ago":       {signedCookie(t, testSessionKey, 25*time.Hour), false},
+		"signed with another key":   {signedCookie(t, strings.Repeat("x", auth.MinSessionKeyLength), 0), false},
+		"made up without signature": {&http.Cookie{Name: "test-session", Value: "email=user@example.com"}, false},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			r := newRequest()
+			r.AddCookie(tt.cookie)
+
+			if got := auth.NewAuth("test-session", testSessionKey).IsAuthenticated(r); got != tt.want {
+				t.Errorf("signed in = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSigningInTurnsOffVisitorView(t *testing.T) {
+	t.Parallel()
+
+	a := auth.NewAuth("test-session", testSessionKey)
+	rec := httptest.NewRecorder()
+
+	err := a.SetSessionValue(rec, newRequest(), map[any]any{"email": "user@example.com"})
+	if err != nil {
+		t.Fatalf("SetSessionValue failed: %v", err)
+	}
+
+	for _, cookie := range rec.Result().Cookies() {
+		if cookie.Name == "view_as_visitor" && cookie.MaxAge < 0 {
+			return
+		}
+	}
+
+	t.Error("signing in should clear the view_as_visitor cookie")
 }

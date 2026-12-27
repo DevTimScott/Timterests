@@ -19,6 +19,9 @@ type SessionStore struct {
 // a forged cookie becomes a realistic route straight past authentication.
 const MinSessionKeyLength = 32
 
+// sessionMaxAge is how long a sign-in lasts, in seconds.
+const sessionMaxAge = 24 * 60 * 60
+
 // InitializeSession initializes the session store with options.
 //
 // name identifies the cookie and is public. key signs it and is a secret — they
@@ -28,13 +31,15 @@ func InitializeSession(name, key string) *SessionStore {
 	store := sessions.NewCookieStore([]byte(key))
 	store.Options = &sessions.Options{
 		Path:     "/",
-		MaxAge:   86400,
 		HttpOnly: true,
 		Secure:   true,
 		// Lax, not Strict: Strict withholds the cookie on the redirect back from
 		// Cognito, so the first request after signing in bounces to /login.
 		SameSite: http.SameSiteLaxMode,
 	}
+	// Sets both when the browser drops the cookie and when the server stops accepting it.
+	store.MaxAge(sessionMaxAge)
+
 	sess := &SessionStore{
 		store,
 		name,
@@ -58,8 +63,30 @@ func (store *SessionStore) SetSessionValue(w http.ResponseWriter, r *http.Reques
 	}
 
 	setSignedInMarker(w, session.Options.MaxAge)
+	clearVisitorView(w)
 
 	return nil
+}
+
+// visitorViewCookie is set by the header's View as visitor switch. Anyone can set it, but it only takes access away.
+const visitorViewCookie = "view_as_visitor"
+
+// viewsAsVisitor reports whether the View as visitor switch is on.
+func viewsAsVisitor(r *http.Request) bool {
+	cookie, err := r.Cookie(visitorViewCookie)
+
+	return err == nil && cookie.Value == "true"
+}
+
+// clearVisitorView turns the View as visitor switch off, so signing in always leads to the admin pages.
+func clearVisitorView(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     visitorViewCookie,
+		Path:     "/",
+		MaxAge:   -1,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 }
 
 // setSignedInMarker sets a cookie that scripts can read, so cached public pages know to show the Edit
@@ -92,6 +119,7 @@ func (store *SessionStore) ClearSession(w http.ResponseWriter, r *http.Request) 
 	}
 
 	setSignedInMarker(w, session.Options.MaxAge)
+	clearVisitorView(w)
 
 	return nil
 }
