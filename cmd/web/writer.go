@@ -38,11 +38,11 @@ func emptyFormData(ctx context.Context, s storage.Storage, docType string) Write
 
 		return WriterFormData{Doc: doc.Document, DocType: "reading-list", Fields: BookFormContent(&doc)}
 	case "letters":
-		doc := model.Letter{}
+		doc := model.Letter{Date: time.Now().Format(time.DateOnly)}
 
 		return WriterFormData{Doc: doc.Document, DocType: "letters", Fields: LetterFormContent(&doc)}
 	default:
-		doc := model.Note{}
+		doc := model.Note{Date: time.Now().Format(time.DateOnly)}
 
 		return WriterFormData{Doc: doc.Document, DocType: "notes", Fields: NoteFormContent(&doc, allProjects(ctx, s))}
 	}
@@ -60,7 +60,7 @@ func allProjects(ctx context.Context, s storage.Storage) []model.Project {
 
 // lastUpdated returns today's date for a note being edited, or nothing for a new one.
 func lastUpdated(note *model.Note) string {
-	if note.Date == "" {
+	if note.S3Key == "" {
 		return ""
 	}
 
@@ -145,7 +145,7 @@ func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppErr
 		return "", apperrors.BadRequest(err)
 	}
 
-	_, editing := formData["document-key"]
+	editing := formData["document-key"] != nil && formData["document-key"] != ""
 
 	yamlKey, err := documentKey(formData, docType)
 	if err != nil {
@@ -156,6 +156,15 @@ func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppErr
 		err = keepOtherFields(r.Context(), s, yamlKey, formData)
 		if err != nil {
 			return "", apperrors.StorageFailed(err)
+		}
+	} else {
+		taken, err := documentExists(r.Context(), s, yamlKey)
+		if err != nil {
+			return "", apperrors.StorageFailed(err)
+		}
+
+		if taken {
+			return "", apperrors.NameTaken(nil)
 		}
 	}
 
@@ -175,6 +184,22 @@ func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppErr
 	}
 
 	return yamlKey, nil
+}
+
+// documentExists reports whether a document is already saved at key.
+func documentExists(ctx context.Context, s storage.Storage, key string) (bool, error) {
+	file, err := s.GetFile(ctx, key)
+	if errors.Is(err, storage.ErrNotFound) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("failed to check for %s: %w", key, err)
+	}
+
+	storage.CloseLogged(file, key)
+
+	return true, nil
 }
 
 // keepOtherFields copies the fields the form doesn't show from the saved document, so an edit never drops them.
@@ -269,19 +294,30 @@ func extractFormData(r *http.Request) (map[string]any, error) {
 	formData := make(map[string]any)
 
 	for key, values := range r.Form {
-		if key == "tags" {
-			tags := strings.Split(values[0], ",")
-			for i, tag := range tags {
-				tags[i] = strings.TrimSpace(tag)
-			}
-
-			formData[key] = tags
-		} else if len(values) > 0 {
+		switch key {
+		case "tags":
+			formData[key] = splitTags(values[0])
+		case "draft":
+			formData[key] = values[0] == "true"
+		default:
 			formData[key] = values[0]
 		}
 	}
 
 	return formData, nil
+}
+
+// splitTags returns the tags in a comma-separated list, without blanks.
+func splitTags(list string) []string {
+	tags := []string{}
+
+	for tag := range strings.SplitSeq(list, ",") {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			tags = append(tags, tag)
+		}
+	}
+
+	return tags
 }
 
 func extractDocType(formData map[string]any) (string, error) {

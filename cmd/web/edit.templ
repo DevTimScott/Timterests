@@ -1,22 +1,83 @@
 package web
 
-import "net/url"
+import (
+	"net/url"
+	"timterests/internal/model"
+	"timterests/internal/service"
+)
 
 // EditButton renders the button that swaps a document for its editor. Public pages are the same for
 // everyone, so it is always there but hidden, and a script shows it to a signed-in admin.
-templ EditButton(key string) {
+templ EditButton(dc model.DisplayContent) {
 	<button
 		type="button"
-		class="button button-sm button-quiet edit-button"
-		hx-get={ "/admin/documents/edit?key=" + url.QueryEscape(key) }
+		class="button button-quiet edit-button"
+		hx-get={ "/admin/documents/edit?key=" + url.QueryEscape(dc.S3Key) }
 		hx-target="#main-content"
 		hx-swap="innerHTML show:window:top"
 		hx-on::response-error="showErrorPage(event)"
 		hidden
 	>Edit</button>
+	if dc.Draft {
+		<p class="draft-label">Draft, only you can see this</p>
+	}
 }
 
-// EditForm renders a document in place with its text and details as fields.
+// NewButton renders the button that swaps a list for the editor of a new document. Like EditButton, it
+// starts hidden for everyone.
+templ NewButton(docType, name string) {
+	<button
+		type="button"
+		class="button edit-button"
+		hx-get={ "/admin/documents/new?type=" + docType }
+		hx-target="#main-content"
+		hx-swap="innerHTML show:window:top"
+		hx-on::response-error="showErrorPage(event)"
+		hidden
+	>+ New { name }</button>
+}
+
+// DraftsFilter renders the choice of published documents, drafts or both. It starts hidden and unused for
+// everyone; a script loads the list with drafts for a signed-in admin, and that one shows it.
+templ DraftsFilter(attrs templ.Attributes) {
+	<div class="filter-field" hidden?={ service.DraftsShown(ctx) == "" }>
+		<label class="filter-label" for="drafts-filter">Show</label>
+		<select id="drafts-filter" class="filter-select" name="show" disabled?={ service.DraftsShown(ctx) == "" } { attrs... }>
+			<option value={ service.AllDocuments } selected?={ service.DraftsShown(ctx) == service.AllDocuments }>All</option>
+			<option value={ service.PublishedOnly } selected?={ service.DraftsShown(ctx) == service.PublishedOnly }>Published</option>
+			<option value={ service.DraftsOnly } selected?={ service.DraftsShown(ctx) == service.DraftsOnly }>Drafts</option>
+		</select>
+	</div>
+}
+
+// listFilter makes a filter load the list at url, for pages whose filters aren't in one form.
+func listFilter(url string) templ.Attributes {
+	return templ.Attributes{
+		"hx-get":     url,
+		"hx-target":  "#page-list",
+		"hx-swap":    "outerHTML",
+		"hx-trigger": "change",
+		"hx-include": "[name='tag'], [name='design']",
+	}
+}
+
+// cancelURL returns the page that replaces the editor on Cancel: the document, or its list for a new one.
+func cancelURL(data WriterFormData) string {
+	if data.Doc.S3Key == "" {
+		return "/" + data.DocType
+	}
+
+	return "/admin/documents/view?key=" + url.QueryEscape(data.Doc.S3Key)
+}
+
+// SaveErrors renders the messages a form shows when its save fails. A script reveals the one that applies.
+templ SaveErrors() {
+	<p class="edit-error name-taken" role="alert" hidden>That name is already taken, so nothing was saved. Change the title and save again.</p>
+	<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
+}
+
+// EditForm renders a document in place with its text and details as fields. In a new document or a draft
+// the first submit button saves the draft, so pressing Enter never publishes.
 templ EditForm(data WriterFormData) {
 	<form
 		class="detail edit-form"
@@ -25,27 +86,41 @@ templ EditForm(data WriterFormData) {
 		hx-target="#main-content"
 		hx-select="#main-content"
 		hx-swap="outerHTML show:window:top"
-		hx-disabled-elt="find button[type=submit]"
-		hx-on::response-error="showSaveError(this)"
-		hx-on::send-error="showSaveError(this)"
+		hx-disabled-elt=".edit-form button[type=submit]"
+		hx-on::response-error="showSaveError(this, event)"
+		hx-on::send-error="showSaveError(this, event)"
 	>
 		<input type="hidden" name="document-type" value={ data.DocType }/>
-		<input type="hidden" name="document-key" value={ data.Doc.S3Key }/>
+		if data.Doc.S3Key != "" {
+			<input type="hidden" name="document-key" value={ data.Doc.S3Key }/>
+		}
 		<div class="detail-main">
-			<input class="edit-heading edit-title" name="title" aria-label="Title" value={ data.Doc.Title } required/>
+			<input class="edit-heading edit-title" name="title" aria-label="Title" placeholder="Title" value={ data.Doc.Title } required/>
 			<input class="edit-heading edit-subtitle" name="subtitle" aria-label="Subtitle" placeholder="Subtitle" value={ data.Doc.Subtitle }/>
 			<textarea class="form-textarea edit-body" name="body" aria-label="Content" required>{ data.Body }</textarea>
 		</div>
 		<aside class="detail-aside" aria-label="Details">
 			<div class="edit-actions">
-				<button type="submit" class="button button-sm">Save</button>
+				if data.Doc.Draft || data.Doc.S3Key == "" {
+					<button
+						type="submit"
+						name="draft"
+						value="true"
+						class="button button-quiet edit-after"
+						onclick="return this.form.elements.title.reportValidity()"
+						formnovalidate
+					>Save draft</button>
+					<button type="submit" name="draft" value="false" class="button">Publish</button>
+				} else {
+					<button type="submit" class="button">Save</button>
+				}
 				<button
 					type="button"
-					class="button button-sm button-quiet"
-					hx-get={ "/admin/documents/view?key=" + url.QueryEscape(data.Doc.S3Key) }
+					class="button button-quiet edit-after"
+					hx-get={ cancelURL(data) }
 				>Cancel</button>
 			</div>
-			<p class="edit-error" role="alert" hidden>That didn't save. Your changes are still here, so try again.</p>
+			@SaveErrors()
 			<div>
 				@data.Fields
 				<div class="form-field">

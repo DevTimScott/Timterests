@@ -17,8 +17,12 @@ templ ProjectsListPage(projects []model.Project, tags []string, design string) {
 	@Base("projects") {
 		<div id="projects-container">
 		    <div class="header-controls">
-				<h1 class="category-title">Projects</h1>
+				<div class="list-heading">
+					<h1 class="category-title">Projects</h1>
+					@NewButton("projects", "project")
+				</div>
 				<div>
+					@DraftsFilter(listFilter("/projects/list"))
 					@components.FilterTags("/projects/list", tags)
                     @components.FilterDesign("/projects/list", design)
 				</div>
@@ -84,7 +88,7 @@ templ ProjectDisplay(dc model.DisplayContent, repository, timespan string, tags 
 			}
 		</div>
 		<aside class="detail-aside" aria-label="Project details">
-			@EditButton(dc.S3Key)
+			@EditButton(dc)
 			<dl class="detail-facts">
 				if timespan != "" {
 					<div>

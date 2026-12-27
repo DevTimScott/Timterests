@@ -703,7 +703,8 @@ a:hover {
 
   .note-detail .detail-facts,
   .note-detail .tag-list,
-  .note-detail .edit-button {
+  .note-detail .edit-button,
+  .note-detail .draft-label {
     order: -1;
   }
 
@@ -922,7 +923,7 @@ h1 + h2 > .heading-link {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 1rem;
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
@@ -1139,6 +1140,7 @@ h1 + h2 > .heading-link {
 .button {
   background-color: var(--button-bg);
   color: var(--button-text);
+  font-family: inherit;
   font-weight: 600;
   font-size: 1rem;
   padding: 0.75rem 1.5rem;
@@ -1359,7 +1361,16 @@ h1 + h2 > .heading-link {
   box-shadow: none;
 }
 
-/* Editing a document in place */
+/* Editing a document in place. Buttons are as tall as the filters and fields beside them. */
+.edit-button,
+.edit-actions .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  font-size: 0.9375rem;
+}
+
 .edit-button {
   justify-self: start;
   align-self: start;
@@ -1367,6 +1378,44 @@ h1 + h2 > .heading-link {
 
 .edit-button[hidden] {
   display: none;
+}
+
+.list-heading {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+}
+
+.list-heading .edit-button {
+  align-self: center;
+}
+
+.filter-field[hidden] {
+  display: none;
+}
+
+/* Drafts sit in the list, fainter than what is published */
+.card-draft .card-image,
+.card-draft .card-content > *,
+.link-item.card-draft > * {
+  opacity: 0.6;
+}
+
+.draft-badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  border: 1px dashed currentcolor;
+  border-radius: 0.25rem;
+}
+
+.draft-label {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--text-quiet);
 }
 
 .edit-heading {
@@ -1411,7 +1460,19 @@ h1 + h2 > .heading-link {
 
 .edit-actions {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Together they fill the column, lined up with the fields below */
+.edit-actions .button {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 0.5rem;
+}
+
+.edit-after {
+  order: 1;
 }
 
 .edit-error {
@@ -1595,17 +1656,17 @@ h1 + h2 > .heading-link {
   }
 
   /* Two filters share the row, each under its label */
-  .note-filters:has(.filter-field + .filter-field) {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: 100%;
   }
 
-  .filter-field:not(:only-child) {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) .filter-field:not([hidden]) {
     display: block;
   }
 
-  .filter-field:not(:only-child) .filter-select {
+  .note-filters:has(.filter-field:not([hidden]) + .filter-field) .filter-select {
     width: 100%;
     margin-top: 0.25rem;
   }

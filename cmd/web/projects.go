@@ -72,6 +72,7 @@ func GetProjectHandler(w http.ResponseWriter, r *http.Request, s storage.Storage
 			dc := model.DisplayContent{
 				ID:    project.ID,
 				S3Key: project.S3Key,
+				Draft: project.Draft,
 				Body:  body,
 			}
 

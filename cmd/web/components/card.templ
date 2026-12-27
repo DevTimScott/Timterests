@@ -10,14 +10,31 @@ type Card struct {
 	ImagePath string
 	Get       string
 	Tags      []string
+	Draft     bool
+}
+
+// label names the card's link for a screen reader.
+func (c Card) label() string {
+	if c.Draft {
+		return c.Title + " (draft)"
+	}
+
+	return c.Title
+}
+
+// DraftBadge marks a draft, or renders nothing for a published document.
+templ DraftBadge(draft bool) {
+	if draft {
+		<span class="draft-badge">Draft</span>
+	}
 }
 
 templ (c Card) LargeCard() {
-	<a class="card-container" href={ templ.SafeURL(c.Get) } hx-boost="true" aria-label={ c.Title }>
+	<a class={ "card-container", templ.KV("card-draft", c.Draft) } href={ templ.SafeURL(c.Get) } hx-boost="true" aria-label={ c.label() }>
 		@c.renderImage()
 		<div class="card-content">
 			@c.renderDate()
-			@CardTitleContainer(c.Title, c.Subtitle)
+			@CardTitleContainer(c.Title, c.Subtitle, c.Draft)
 			<p class="card-body">{ c.Preview }</p>
 			@c.renderTags()
 		</div>
@@ -25,10 +42,13 @@ templ (c Card) LargeCard() {
 }
 
 templ (c Card) MiniCard() {
-	<a class="mini-card-container" href={ templ.SafeURL(c.Get) } hx-boost="true" aria-label={ c.Title }>
+	<a class={ "mini-card-container", templ.KV("card-draft", c.Draft) } href={ templ.SafeURL(c.Get) } hx-boost="true" aria-label={ c.label() }>
 		@c.renderImage()
 		<div class="card-content">
-			<h2 class="card-title">{ c.Title }</h2>
+			<h2 class="card-title">
+				{ c.Title }
+				@DraftBadge(c.Draft)
+			</h2>
 			@c.renderDate()
 			@c.renderTags()
 		</div>
@@ -36,8 +56,11 @@ templ (c Card) MiniCard() {
 }
 
 templ (c Card) LinkCard() {
-	<a class="link-item" href={ templ.SafeURL(c.Get) } hx-boost="true">
-		<span class="link-title">{ c.Title }</span>
+	<a class={ "link-item", templ.KV("card-draft", c.Draft) } href={ templ.SafeURL(c.Get) } hx-boost="true">
+		<span class="link-title">
+			{ c.Title }
+			@DraftBadge(c.Draft)
+		</span>
 		if c.Date != "" {
 			<span class="link-date">{ c.Date }</span>
 		}
@@ -89,9 +112,12 @@ templ TagLinks(path string, tags []string) {
 	}
 }
 
-templ CardTitleContainer(title, subtitle string) {
+templ CardTitleContainer(title, subtitle string, draft bool) {
 	<div class="card-title-container">
-		<h2 class="card-title">{ title }</h2>
+		<h2 class="card-title">
+			{ title }
+			@DraftBadge(draft)
+		</h2>
 		if subtitle != "" {
 			<p class="card-subtitle">{ subtitle }</p>
 		}

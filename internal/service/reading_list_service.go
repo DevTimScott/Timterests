@@ -54,7 +54,7 @@ func ListBooks(ctx context.Context, s storage.Storage, tag string) ([]model.Read
 
 		docIdx++
 
-		if tag == "all" || tag == "" || slices.Contains(book.Tags, tag) {
+		if listed(ctx, book.Document) && (tag == "all" || tag == "" || slices.Contains(book.Tags, tag)) {
 			readingList = append(readingList, *book)
 		}
 	}

@@ -163,6 +163,7 @@ func GetNoteHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, s
 			dc := model.DisplayContent{
 				ID:    note.ID,
 				S3Key: note.S3Key,
+				Draft: note.Draft,
 				Body:  body,
 			}
 
@@ -204,7 +205,7 @@ func noteProjects(ctx context.Context, s storage.Storage, notes []model.Note) []
 		return nil
 	}
 
-	projects, err := service.ListProjects(ctx, s, "all")
+	projects, err := service.ListProjects(service.WithDrafts(ctx, service.PublishedOnly), s, "all")
 	if err != nil {
 		log.Printf("noteProjects: failed to list projects: %v", err)
 	}

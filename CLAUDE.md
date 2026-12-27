@@ -66,6 +66,14 @@ Every note, project, book and letter page has an Edit button, which swaps the pa
 - **Routes:** `GET /admin/documents/edit?key=` returns the form, `POST /admin/documents/edit` saves it, and `GET /admin/documents/view?key=` returns the document's page for Cancel. None are stored, so the admin sees a save at once; the public page can lag by the edge's cache time.
 - **Saving:** an edit goes back to the same file, whatever the title or date becomes. Text is saved exactly as typed, since raw HTML is dropped when the Markdown is rendered. Fields the form doesn't show are kept.
 
+### New Documents and Drafts
+
+Each list page has a New button, hidden and revealed the same way as Edit, that opens the same form empty (`GET /admin/documents/new?type=`).
+
+- **Drafts:** a document with `draft: true` in its YAML is unpublished. The service lists leave drafts out, so every page, the feed and the sitemap do too; read documents through them. `service.WithDrafts` lets them through, for an admin only. A draft's own page is a 404 for a visitor.
+- **On the list:** an admin sees drafts among the published documents, marked and fainter, with a Show filter for all, published or drafts. `?show=` on a list needs sign-in and is never stored. The public list is cached and the same for everyone, so a script swaps in `?show=all` for a signed-in admin.
+- **Saving:** a draft needs only a title. Save draft is the form's first submit button, so pressing Enter never publishes. A new document whose filename is taken is refused with a warning and nothing is saved. Publishing keeps the filename.
+
 ### Section Visibility
 
 Each section (notes, projects, reading-list, letters) is `public` or `admin`, set in `settings/sections.yaml` in the bucket (`internal/sections`); `storage/testdata/settings/sections.yaml` is a sample. Only a section set to `public` is public: one left out of the file, or a missing or unreadable file, means admin-only. Home is not a section and is always public. Every server caches the file for 30 minutes. Toggle sections from the Sections form on `/admin` (`POST /admin/sections`). Saving updates that server at once; other servers pick it up within 30 minutes.

@@ -14,6 +14,7 @@ type Document struct {
 	Subtitle string   `yaml:"subtitle"`
 	Preview  string   `yaml:"preview"`
 	Tags     []string `yaml:"tags"`
+	Draft    bool     `yaml:"draft"`
 }
 
 // SetMeta sets the ID and S3Key fields on the document.
@@ -32,6 +33,7 @@ func (d *Document) Slug() string {
 type DisplayContent struct {
 	ID    string
 	S3Key string
+	Draft bool
 	Body  string
 }
 

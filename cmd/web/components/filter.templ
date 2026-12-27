@@ -12,22 +12,24 @@ func designOrList(design string) string {
 }
 
 templ FilterTags(get string, tags []string) {
-	<label class="filter-label" for="tag-filter">Filter by tag</label>
-	<select
-		id="tag-filter"
-		class="filter-select"
-		hx-get={ get }
-		hx-target="#page-list"
-		hx-swap="outerHTML"
-		hx-trigger="change"
-		hx-include="[name='design']"
-		name="tag"
-	>
-		<option value="all">All</option>
-		for _, tag := range tags {
-			<option value={ tag }>{ tag }</option>
-		}
-	</select>
+	<div class="filter-field">
+		<label class="filter-label" for="tag-filter">Filter by tag</label>
+		<select
+			id="tag-filter"
+			class="filter-select"
+			hx-get={ get }
+			hx-target="#page-list"
+			hx-swap="outerHTML"
+			hx-trigger="change"
+			hx-include="[name='design'], [name='show']"
+			name="tag"
+		>
+			<option value="all">All</option>
+			for _, tag := range tags {
+				<option value={ tag }>{ tag }</option>
+			}
+		</select>
+	</div>
 }
 
 // FilterOption is one choice in a filter dropdown, with how many documents it matches.
@@ -62,7 +64,7 @@ templ FilterDesign(get string, currentDesign string) {
 			hx-get={ get }
 			hx-target="#page-list"
 			hx-swap="outerHTML"
-			hx-include="[name='tag']"
+			hx-include="[name='tag'], [name='show']"
 			hx-vals='{"design": "list"}'
 			data-design="list"
 			aria-label="List view"
@@ -80,7 +82,7 @@ templ FilterDesign(get string, currentDesign string) {
 			hx-get={ get }
 			hx-target="#page-list"
 			hx-swap="outerHTML"
-			hx-include="[name='tag']"
+			hx-include="[name='tag'], [name='show']"
 			hx-vals='{"design": "grid"}'
 			data-design="grid"
 			aria-label="Grid view"
@@ -101,7 +103,7 @@ templ FilterDesign(get string, currentDesign string) {
 			hx-get={ get }
 			hx-target="#page-list"
 			hx-swap="outerHTML"
-			hx-include="[name='tag']"
+			hx-include="[name='tag'], [name='show']"
 			hx-vals='{"design": "links"}'
 			data-design="links"
 			aria-label="Links view"

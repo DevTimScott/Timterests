@@ -68,6 +68,7 @@ func GetReadingListBook(w http.ResponseWriter, r *http.Request, s storage.Storag
 			dc := model.DisplayContent{
 				ID:    book.ID,
 				S3Key: book.S3Key,
+				Draft: book.Draft,
 				Body:  body,
 			}
 

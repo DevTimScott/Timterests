@@ -68,6 +68,7 @@ func GetLetterHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 			dc := model.DisplayContent{
 				ID:    letter.ID,
 				S3Key: letter.S3Key,
+				Draft: letter.Draft,
 				Body:  body,
 			}
 

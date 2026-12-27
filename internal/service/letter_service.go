@@ -55,7 +55,7 @@ func ListLetters(ctx context.Context, s storage.Storage, tag string) ([]model.Le
 
 		docIdx++
 
-		if tag == "all" || tag == "" || slices.Contains(letter.Tags, tag) {
+		if listed(ctx, letter.Document) && (tag == "all" || tag == "" || slices.Contains(letter.Tags, tag)) {
 			letters = append(letters, *letter)
 		}
 	}
