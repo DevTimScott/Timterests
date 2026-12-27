@@ -70,8 +70,8 @@ Every note, project, book and letter page has an Edit button, which swaps the pa
 
 Each list page has a New button, hidden and revealed the same way as Edit, that opens the same form empty (`GET /admin/documents/new?type=`).
 
-- **Drafts:** a document with `draft: true` in its YAML is unpublished. The service lists leave drafts out, so every page, the feed and the sitemap do too; read documents through them. `service.WithDraft` lets one draft through, and only `s.document` (an admin opening its page) and the editor use it. A visitor gets a 404.
-- **On the list:** a script loads the admin's drafts above the public list from `GET /admin/documents/drafts?type=`.
+- **Drafts:** a document with `draft: true` in its YAML is unpublished. The service lists leave drafts out, so every page, the feed and the sitemap do too; read documents through them. `service.WithDrafts` lets them through, for an admin only. A draft's own page is a 404 for a visitor.
+- **On the list:** an admin sees drafts among the published documents, marked and fainter, with a Show filter for all, published or drafts. `?show=` on a list needs sign-in and is never stored. The public list is cached and the same for everyone, so a script swaps in `?show=all` for a signed-in admin.
 - **Saving:** a draft needs only a title. Save draft is the form's first submit button, so pressing Enter never publishes. A new document takes a filename no other has, and publishing keeps it.
 
 ### Section Visibility

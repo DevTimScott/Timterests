@@ -1380,8 +1380,25 @@ h1 + h2 > .heading-link {
   align-self: center;
 }
 
-.drafts:not(:empty) {
-  margin: 2.25rem 0;
+.filter-field[hidden] {
+  display: none;
+}
+
+/* Drafts sit in the list, fainter than what is published */
+.card-draft .card-image,
+.card-draft .card-content > *,
+.link-item.card-draft > * {
+  opacity: 0.6;
+}
+
+.draft-badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  border: 1px dashed currentcolor;
+  border-radius: 0.25rem;
 }
 
 .draft-label {
@@ -1628,11 +1645,11 @@ h1 + h2 > .heading-link {
     width: 100%;
   }
 
-  .filter-field:not(:only-child) {
+  .note-filters .filter-field:not(:only-child) {
     display: block;
   }
 
-  .filter-field:not(:only-child) .filter-select {
+  .note-filters .filter-field:not(:only-child) .filter-select {
     width: 100%;
     margin-top: 0.25rem;
   }

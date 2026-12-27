@@ -14,11 +14,11 @@ templ LettersListPage(letters []model.Letter, tags []string, design string) {
 					@NewButton("letters", "letter")
 				</div>
 				<div>
+                	@DraftsFilter(listFilter("/letters/list"))
                 	@components.FilterTags("/letters/list", tags)
                     @components.FilterDesign("/letters/list", design)
 				</div>
 			</div>
-			@DraftsPlaceholder("letters")
 			@LettersList(letters, design)
 		</div>
 	}

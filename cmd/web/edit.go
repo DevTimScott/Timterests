@@ -60,33 +60,6 @@ func NewDocumentHandler(w http.ResponseWriter, r *http.Request, s storage.Storag
 	}
 }
 
-// DraftsHandler renders docType's drafts, to go above its public list.
-func DraftsHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, docType string, a *auth.Auth) {
-	if !a.IsAuthenticated(r) {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-
-		return
-	}
-
-	if !slices.Contains(DocTypes(), docType) {
-		HandleError(w, r, apperrors.BadRequest(errInvalidDocumentKey), "DraftsHandler", "validateType")
-
-		return
-	}
-
-	drafts, err := service.ListDrafts(r.Context(), s, docType)
-	if err != nil {
-		HandleError(w, r, apperrors.StorageFailed(err), "DraftsHandler", "listDrafts")
-
-		return
-	}
-
-	err = renderHTML(w, r, http.StatusOK, DraftsList(drafts))
-	if err != nil {
-		HandleError(w, r, apperrors.RenderFailed(err), "DraftsHandler", "render")
-	}
-}
-
 // SaveEditHandler saves an edited or new document and replies with its page, read back from storage.
 func SaveEditHandler(w http.ResponseWriter, r *http.Request, s storage.Storage, a *auth.Auth) {
 	if !a.IsAuthenticated(r) {
@@ -136,7 +109,7 @@ func ViewDocumentHandler(w http.ResponseWriter, r *http.Request, s storage.Stora
 		return
 	}
 
-	r = r.WithContext(service.WithDraft(r.Context(), key))
+	r = r.WithContext(service.WithDrafts(r.Context(), key))
 	doc := model.Document{S3Key: key}
 
 	switch path.Dir(key) {

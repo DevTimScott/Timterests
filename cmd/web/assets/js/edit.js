@@ -1,9 +1,22 @@
-// showEditButtons reveals the Edit and New buttons to a signed-in admin, and loads the drafts. The server still checks every request.
+// showEditButtons reveals the Edit and New buttons to a signed-in admin, and loads the list
+// with drafts. The server still checks every request.
 function showEditButtons() {
     if (!/(^|; )signed_in=/.test(document.cookie)) return;
 
     document.querySelectorAll('.edit-button').forEach(button => button.hidden = false);
-    document.querySelectorAll('.drafts').forEach(drafts => htmx.trigger(drafts, 'show-drafts'));
+    showDrafts();
+}
+
+// showDrafts swaps a public list for the one with drafts, which only the server can send to an admin.
+function showDrafts() {
+    const filter = document.querySelector('#drafts-filter:disabled');
+    if (!filter) return;
+
+    filter.disabled = false;
+
+    const url = new URL(location.href);
+    if (!url.searchParams.get('show')) url.searchParams.set('show', filter.value);
+    htmx.ajax('GET', url.pathname + url.search, { target: '#main-content', select: '#main-content', swap: 'outerHTML' });
 }
 
 // showSaveError tells the editor its save failed, leaving the text in place.

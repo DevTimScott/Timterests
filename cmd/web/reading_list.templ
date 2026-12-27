@@ -14,11 +14,11 @@ templ ReadingListPage(readingLists []model.ReadingList, tags []string, design st
 					@NewButton("reading-list", "book")
 				</div>
                 <div>
+                    @DraftsFilter(listFilter("/reading-list/list"))
                     @components.FilterTags("/reading-list/list", tags)
                     @components.FilterDesign("/reading-list/list", design)
                 </div>
 			</div>
-			@DraftsPlaceholder("reading-list")
 			@ReadingListList(readingLists, design)
 		</div>
 	}

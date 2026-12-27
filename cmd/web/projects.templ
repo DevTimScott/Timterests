@@ -22,11 +22,11 @@ templ ProjectsListPage(projects []model.Project, tags []string, design string) {
 					@NewButton("projects", "project")
 				</div>
 				<div>
+					@DraftsFilter(listFilter("/projects/list"))
 					@components.FilterTags("/projects/list", tags)
                     @components.FilterDesign("/projects/list", design)
 				</div>
 			</div>
-			@DraftsPlaceholder("projects")
 			@ProjectsList(projects, design)
 		</div>
 	}

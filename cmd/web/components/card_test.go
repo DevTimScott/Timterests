@@ -163,7 +163,7 @@ func TestLinkCard(t *testing.T) {
 func TestCardTitleContainer(t *testing.T) {
 	t.Parallel()
 
-	html := render(t, components.CardTitleContainer("Main Title", "Sub Title"))
+	html := render(t, components.CardTitleContainer("Main Title", "Sub Title", false))
 
 	for _, want := range []string{
 		"card-title-container",

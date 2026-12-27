@@ -129,9 +129,6 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /admin/documents/new", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.NewDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("type"), s.auth)
 	}))
-	mux.Handle("GET /admin/documents/drafts", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		web.DraftsHandler(w, r, *s.Storage, r.URL.Query().Get("type"), s.auth)
-	}))
 	mux.Handle("GET /admin/documents/view", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.ViewDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
 	}))
@@ -245,6 +242,12 @@ func (s *Server) requireAuth(next http.HandlerFunc) http.Handler {
 func (s *Server) section(name string, next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if sections.FromContext(r.Context()).IsPublic(name) {
+			if r.URL.Query().Has("show") {
+				s.requireAuth(withDrafts(next)).ServeHTTP(w, r)
+
+				return
+			}
+
 			next(w, r)
 
 			return
@@ -258,8 +261,15 @@ func (s *Server) section(name string, next http.HandlerFunc) http.Handler {
 			return
 		}
 
-		next(w, r)
+		withDrafts(next)(w, r)
 	})
+}
+
+// withDrafts lets an admin's list include drafts when the request's show parameter asks for them.
+func withDrafts(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		next(w, r.WithContext(service.WithDrafts(r.Context(), r.URL.Query().Get("show"))))
+	}
 }
 
 // document serves one document of the named section. A draft is not found for anyone but an admin, whose
@@ -274,7 +284,7 @@ func (s *Server) document(
 		if auth.IsAdmin(r.Context()) {
 			w.Header().Set("Cache-Control", noStoreCacheControl)
 
-			r = r.WithContext(service.WithDraft(r.Context(), name+"/"+slug+".yaml"))
+			r = r.WithContext(service.WithDrafts(r.Context(), name+"/"+slug+".yaml"))
 		}
 
 		next(w, r, *s.Storage, slug)

@@ -15,6 +15,7 @@ func NoteCard(note model.Note) components.Card {
 		ImagePath: "",
 		Get:       "/notes/" + note.Slug(),
 		Tags:      note.Tags,
+		Draft:     note.Draft,
 	}
 }
 
@@ -28,6 +29,7 @@ func ProjectCard(p model.Project) components.Card {
 		ImagePath: p.Image,
 		Get:       "/projects/" + p.Slug(),
 		Tags:      p.Tags,
+		Draft:     p.Draft,
 	}
 }
 
@@ -41,17 +43,7 @@ func LetterCard(l model.Letter) components.Card {
 		ImagePath: "",
 		Get:       "/letters/" + l.Slug(),
 		Tags:      l.Tags,
-	}
-}
-
-// DraftCard converts a draft of any type to a Card component for display in lists.
-func DraftCard(d model.Draft) components.Card {
-	return components.Card{
-		Title:   d.Title,
-		Date:    d.Date,
-		Preview: d.Preview,
-		Get:     documentPath(d.S3Key),
-		Tags:    d.Tags,
+		Draft:     l.Draft,
 	}
 }
 
@@ -65,5 +57,6 @@ func BookCard(r model.ReadingList) components.Card {
 		ImagePath: r.Image,
 		Get:       "/reading-list/" + r.Slug(),
 		Tags:      r.Tags,
+		Draft:     r.Draft,
 	}
 }

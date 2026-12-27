@@ -86,10 +86,42 @@ func TestDraftPageOpensOnlyForAnAdmin(t *testing.T) {
 		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
 			t.Errorf("%s as admin must not be cached, got %q", path, cc)
 		}
+	}
+}
 
-		rec = get(t, handler, "/admin/documents/drafts?type="+name, adminCookie(t))
-		if !strings.Contains(rec.Body.String(), path) {
-			t.Errorf("%s drafts should link to %s", name, path)
+func TestAdminListsMixAndFilterDrafts(t *testing.T) {
+	handler := newServerWithDrafts(t)
+	published := map[string]string{
+		"/notes": "Test Note", "/projects": "Test Project", "/reading-list": "Test Book", "/letters": "Test Letter",
+		"/projects/list": "Test Project", "/reading-list/list": "Test Book", "/letters/list": "Test Letter",
+	}
+
+	for path, title := range published {
+		for show, want := range map[string][2]bool{
+			"all": {true, true}, "published": {true, false}, "drafts": {false, true},
+		} {
+			rec := get(t, handler, path+"?show="+show, adminCookie(t))
+			body := rec.Body.String()
+
+			if got := [2]bool{strings.Contains(body, title), strings.Contains(body, "Secret plan")}; got != want {
+				t.Errorf("%s showing %s: published and draft listed = %v, want %v", path, show, got, want)
+			}
+
+			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("%s showing %s must not be cached, got %q", path, show, cc)
+			}
 		}
+	}
+}
+
+func TestDraftsKeepTheirPlaceAndMark(t *testing.T) {
+	body := get(t, newServerWithDrafts(t), "/notes?show=all", adminCookie(t)).Body.String()
+
+	if strings.Index(body, "Secret plan") > strings.Index(body, "Test Note") {
+		t.Error("the newer draft should come before the older published note")
+	}
+
+	if strings.Count(body, `class="draft-badge"`) != 1 {
+		t.Error("only the draft should be marked as one")
 	}
 }

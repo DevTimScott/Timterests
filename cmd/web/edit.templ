@@ -3,6 +3,7 @@ package web
 import (
 	"net/url"
 	"timterests/internal/model"
+	"timterests/internal/service"
 )
 
 // EditButton renders the button that swaps a document for its editor. Public pages are the same for
@@ -36,22 +37,27 @@ templ NewButton(docType, name string) {
 	>+ New { name }</button>
 }
 
-// DraftsPlaceholder marks where a list shows its drafts. A script loads them for a signed-in admin.
-templ DraftsPlaceholder(docType string) {
-	<div class="drafts" hx-get={ "/admin/documents/drafts?type=" + docType } hx-trigger="show-drafts once"></div>
+// DraftsFilter renders the choice of published documents, drafts or both. It starts hidden and unused for
+// everyone; a script loads the list with drafts for a signed-in admin, and that one shows it.
+templ DraftsFilter(attrs templ.Attributes) {
+	<div class="filter-field" hidden?={ service.DraftsShown(ctx) == "" }>
+		<label class="filter-label" for="drafts-filter">Show</label>
+		<select id="drafts-filter" class="filter-select" name="show" disabled?={ service.DraftsShown(ctx) == "" } { attrs... }>
+			<option value={ service.AllDocuments } selected?={ service.DraftsShown(ctx) == service.AllDocuments }>All</option>
+			<option value={ service.PublishedOnly } selected?={ service.DraftsShown(ctx) == service.PublishedOnly }>Published</option>
+			<option value={ service.DraftsOnly } selected?={ service.DraftsShown(ctx) == service.DraftsOnly }>Drafts</option>
+		</select>
+	</div>
 }
 
-// DraftsList renders drafts under their own heading, or nothing when there are none.
-templ DraftsList(drafts []model.Draft) {
-	if len(drafts) > 0 {
-		<h2 class="home-section-title">Drafts <span class="draft-label">only you can see these</span></h2>
-		<ul class="page-list">
-			for _, draft := range drafts {
-				<li>
-					@DraftCard(draft).LargeCard()
-				</li>
-			}
-		</ul>
+// listFilter makes a filter load the list at url, for pages whose filters aren't in one form.
+func listFilter(url string) templ.Attributes {
+	return templ.Attributes{
+		"hx-get":     url,
+		"hx-target":  "#page-list",
+		"hx-swap":    "outerHTML",
+		"hx-trigger": "change",
+		"hx-include": "[name='tag'], [name='design']",
 	}
 }
 
