@@ -11,31 +11,19 @@ templ AdminPage() {
 templ AdminDisplay() {
 	<div id="admin-container">
 		<h1 class="category-title">Admin</h1>
-		<p class="content-text">Manage content and create new documents.</p>
-		<div class="section-grid-3">
+		<p class="content-text">Manage content here. To write something new, open its section and choose New.</p>
+		<div class="section-grid">
 			<a href="/admin/documents" class="nav-card">
 				<div class="card-title highlight-blue">
 					<i class="fa-solid fa-folder-open" aria-hidden="true"></i>Documents
 				</div>
 				<div class="card-body">Browse, search and manage existing content</div>
 			</a>
-			<a href="/writer" class="nav-card">
-				<div class="card-title highlight-green">
-					<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Writer
-				</div>
-				<div class="card-body">Create a new document or edit an existing one</div>
-			</a>
-			<a href="/admin/upload" class="nav-card">
+			<a href="/admin/documents?show=drafts" class="nav-card">
 				<div class="card-title highlight-yellow">
-					<i class="fa-solid fa-upload" aria-hidden="true"></i>Upload
+					<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Drafts
 				</div>
-				<div class="card-body">Add existing YAML and Markdown files</div>
-			</a>
-			<a href="/letters" class="nav-card">
-				<div class="card-title highlight-purple">
-					<i class="fa-solid fa-envelope" aria-hidden="true"></i>Letters
-				</div>
-				<div class="card-body">Read and manage letters</div>
+				<div class="card-body">Pick up anything you haven't published</div>
 			</a>
 		</div>
 		@SectionsForm(sections.FromContext(ctx), "")

@@ -272,15 +272,6 @@ func (s *Storage) GetDocumentBody(ctx context.Context, yamlKey string) (string, 
 	return html, nil
 }
 
-// FormatFileSize formats a byte count as a human-readable string.
-func FormatFileSize(size int64) string {
-	if size < 1024 {
-		return fmt.Sprintf("%d B", size)
-	}
-
-	return fmt.Sprintf("%.1f KB", float64(size)/1024)
-}
-
 // RenderMarkdownDocument splits formData into YAML metadata and a Markdown body, the two halves of a document.
 func RenderMarkdownDocument(formData map[string]any) ([]byte, []byte, error) {
 	var body string

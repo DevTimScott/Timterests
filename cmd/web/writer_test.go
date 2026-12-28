@@ -304,8 +304,8 @@ func TestEditingKeepsTheSameFile(t *testing.T) {
 			t.Fatalf("failed to list documents: %v", err)
 		}
 
-		if len(docs) != 2 {
-			t.Errorf("%s: files after editing = %+v, want only the original .yaml and .md", key, docs)
+		if len(docs) != 1 {
+			t.Errorf("%s: files after editing = %+v, want only the original", key, docs)
 		}
 
 		saved := map[string]any{}

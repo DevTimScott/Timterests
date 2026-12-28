@@ -22,9 +22,7 @@
   --green-accent: #34d399;
   --green-tag: #6ee7b7;
   --blue: #3b82f6;
-  --purple: #8b5cf6;
   --yellow: #eab308;
-  --orange: #f97316;
 
   /* Surfaces and text that need an explicit colour rather than an inherited one */
   --bg-surface: #ffffff;
@@ -36,7 +34,6 @@
   /* Destructive actions and inline errors */
   --red-strong: #c0392b;
   --red-bright: #e74c3c;
-  --red-deep: #a33125;
 
   /* Home accents and decoration */
   --green-deep: #065f46;
@@ -66,8 +63,6 @@
   --tag-border: var(--green-tag-border);
   --tag-text: var(--green-dark);
   --error-text: var(--red-strong);
-  --danger-bg: var(--red-strong);
-  --danger-hover: var(--red-deep);
   --button-bg: var(--green-dark);
   --button-text: var(--on-accent);
   --button-hover: var(--green-deep);
@@ -101,8 +96,6 @@
     --tag-text: var(--green-tag);
     --placeholder-bg: var(--bg-dark);
     --error-text: var(--red-bright);
-    --danger-bg: var(--red-deep);
-    --danger-hover: var(--red-strong);
     --button-bg: var(--green-accent);
     --button-text: var(--bg-dark);
     --button-hover: var(--green-tag);
@@ -596,17 +589,11 @@ a:hover {
 }
 
 /* Grids */
-.section-grid-3 {
+.section-grid {
   display: grid;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
-  grid-template-columns: repeat(2, 1fr);
-}
-
-@media (min-width: 768px) {
-  .section-grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }
 
 .grid-list-element {
@@ -1126,22 +1113,28 @@ h1 + h2 > .heading-link {
   display: inline;
 }
 
-.admin-row-actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+.admin-table .admin-row-actions {
+  padding-right: 0;
+  text-align: right;
 }
 
-/* Destructive actions read as destructive, so Delete is not mistaken for Edit
-   at a glance. */
-.button.button-danger {
-  background-color: var(--danger-bg);
-  color: var(--on-accent);
+.row-action {
+  margin-left: 1.25rem;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--link);
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
-.button.button-danger:hover {
-  background-color: var(--danger-hover);
-  color: var(--on-accent);
+.row-action:hover {
+  text-decoration: underline;
+}
+
+.row-action-danger {
+  color: var(--error-text);
 }
 
 /* View Options (Filter) */
@@ -1205,14 +1198,8 @@ h1 + h2 > .heading-link {
 }
 
 /* Utilities */
-.highlight-green {
-  color: var(--green);
-}
 .highlight-blue {
   color: var(--blue);
-}
-.highlight-purple {
-  color: var(--purple);
 }
 .highlight-yellow {
   color: var(--yellow);
@@ -1293,16 +1280,58 @@ h1 + h2 > .heading-link {
 
 /* Admin Documents Dashboard */
 #documents-table-wrapper {
-  flex-direction: column;
-  align-items: stretch;
+  margin-top: 1.5rem;
 }
 
 .admin-search-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.admin-search-form .filter-field {
+  display: block;
+}
+
+.admin-search-form .filter-field .filter-label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.admin-filter-wide,
+.admin-search-form > button:last-child {
+  grid-column: 1 / -1;
+}
+
+/* The filters sit beside the list when there is room, and above it when there isn't */
+@media (min-width: 1024px) {
+  #documents-table-wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  #documents-table-wrapper > * {
+    grid-column: 1;
+  }
+
+  #documents-table-wrapper > .admin-search-form {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    row-gap: 1.25rem;
+  }
+
+  .admin-search-form .filter-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1023px) {
+  .admin-search-form .admin-filter-wide .filter-label {
+    display: none;
+  }
 }
 
 /* Inputs, selects and buttons each size themselves differently by default, which
@@ -1319,27 +1348,17 @@ h1 + h2 > .heading-link {
   line-height: 1.5;
 }
 
+.admin-search-form .form-input,
+.admin-search-form .filter-select {
+  width: 100%;
+}
+
 .admin-search-form .button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   padding-left: 1.25rem;
   padding-right: 1.25rem;
-}
-
-.admin-search-input {
-  flex: 1 1 14rem;
-  min-width: 10rem;
-  max-width: 24rem;
-}
-
-/* Filter controls size to their content rather than filling the row. Date fields
-   need an explicit width or they claim far more space than their content. */
-.admin-filter {
-  width: auto;
-}
-
-.admin-search-form .form-input[type="date"] {
-  width: 10rem;
 }
 
 .admin-table-wrapper {
@@ -1349,14 +1368,15 @@ h1 + h2 > .heading-link {
 .admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .admin-table th,
 .admin-table td {
   text-align: left;
-  padding: 0.5rem 0.75rem;
+  padding: 0.75rem 1.25rem 0.75rem 0;
   border-bottom: 1px solid var(--line);
+  white-space: nowrap;
 }
 
 .admin-table th {
@@ -1366,7 +1386,14 @@ h1 + h2 > .heading-link {
 }
 
 .admin-table td {
+  color: var(--text-quiet);
+}
+
+.admin-table .admin-table-name {
+  white-space: normal;
+  font-weight: 600;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .admin-table tbody tr:hover {
@@ -1406,6 +1433,7 @@ h1 + h2 > .heading-link {
 
 /* Editing a document in place. Buttons are as tall as the filters and fields beside them. */
 .edit-button,
+.list-heading .button,
 .edit-actions .button {
   display: inline-flex;
   align-items: center;
@@ -1440,7 +1468,8 @@ h1 + h2 > .heading-link {
 /* Drafts sit in the list, fainter than what is published */
 .card-draft .card-image,
 .card-draft .card-content > *,
-.link-item.card-draft > * {
+.link-item.card-draft > *,
+.admin-table .card-draft > td:not(:last-child) {
   opacity: 0.6;
 }
 
@@ -1523,10 +1552,7 @@ h1 + h2 > .heading-link {
   color: var(--error-text);
 }
 
-/* Font Awesome Icon Colors */
-.fa-pen-to-square {
-  color: var(--orange);
-}
+/* Font Awesome Icons */
 .fa-solid,
 .fa-brands {
   margin-right: 0.25rem;
@@ -1681,10 +1707,6 @@ h1 + h2 > .heading-link {
     font-size: 2.1rem;
   }
 
-  .section-grid-3 {
-    grid-template-columns: 1fr;
-  }
-
   .card-container,
   .card-container-static {
     flex-direction: column;
@@ -1732,15 +1754,6 @@ h1 + h2 > .heading-link {
     padding: 2rem 1.25rem;
   }
 
-  .admin-search-form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-search-input {
-    max-width: 100%;
-  }
-
   .button {
     min-height: 44px;
     min-width: 44px;
@@ -1755,8 +1768,8 @@ h1 + h2 > .heading-link {
     padding: 0.25rem 0;
   }
 
-  .admin-table th:nth-child(n + 3):not(:last-child),
-  .admin-table td:nth-child(n + 3):not(:last-child) {
+  .admin-table th:nth-child(n + 2):not(:last-child),
+  .admin-table td:nth-child(n + 2):not(:last-child) {
     display: none;
   }
 }
@@ -1789,9 +1802,5 @@ pre code {
   .card-image {
     width: 200px;
     flex-shrink: 0;
-  }
-
-  .section-grid-3 {
-    grid-template-columns: repeat(2, 1fr);
   }
 }

@@ -72,6 +72,7 @@ Each list page has a New button, hidden and revealed the same way as Edit, that 
 
 - **Drafts:** a document with `draft: true` in its YAML is unpublished. The service lists leave drafts out, so every page, the feed and the sitemap do too; read documents through them. `service.WithDrafts` lets them through, for an admin only. A draft's own page is a 404 for a visitor.
 - **Hiding:** a published document's editor has a Hide button, which saves it as a draft at the same address. Publish brings it back. Visitors can see a cached copy for about a minute after hiding.
+- **In one place:** the Documents page marks drafts and has the same filter, and the Drafts card on `/admin` opens it at `/admin/documents?show=drafts`.
 - **On the list:** an admin sees drafts among the published documents, marked and fainter, with a Show filter for all, published or drafts. `?show=` on a list needs sign-in and is never stored. The public list is cached and the same for everyone, so a script swaps in `?show=all` for a signed-in admin.
 - **Saving:** a draft needs only a title. Save draft is the form's first submit button, so pressing Enter never publishes. A new document whose filename is taken is refused with a warning and nothing is saved. Publishing keeps the filename.
 
