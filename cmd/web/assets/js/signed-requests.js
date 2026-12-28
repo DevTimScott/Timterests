@@ -68,40 +68,6 @@ function signXHRBodies() {
     };
 }
 
-// downloadForm posts the button's form to its formaction and saves the response as a file.
-async function downloadForm(button) {
-    if (!button.form.reportValidity()) {
-        return;
-    }
-
-    try {
-        const { bytes, type } = await encodeBody(new URLSearchParams(new FormData(button.form)));
-        const headers = { 'Content-Type': type };
-        if (needsBodyHash('POST')) {
-            headers['x-amz-content-sha256'] = await sha256Hex(bytes);
-        }
-
-        const response = await fetch(button.formAction, { method: 'POST', headers, body: bytes });
-        const redirect = response.headers.get('HX-Redirect');
-        if (redirect) {
-            location.assign(redirect);
-            return;
-        }
-        if (!response.ok) {
-            throw new Error(`download failed with ${response.status}`);
-        }
-
-        const disposition = response.headers.get('Content-Disposition') ?? '';
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(await response.blob());
-        link.download = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'document.md';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 0);
-    } catch {
-        alert('Download failed. Please try again.');
-    }
-}
-
 // showErrorPage replaces the page with an htmx request's error response, as a plain form post would.
 function showErrorPage(event) {
     document.open();

@@ -35,7 +35,6 @@ func protectedRoutes() []string {
 		"GET /writer/form",
 		"POST /write",
 		"GET /download",
-		"POST /download/new",
 	}
 }
 
@@ -100,7 +99,7 @@ func TestWrongMethodAndUnknownPathAre404(t *testing.T) {
 	handler := newTestServer(t)
 
 	for _, route := range []string{
-		"GET /write", "GET /admin/sections", "GET /admin/documents/delete", "GET /download/new", "POST /notes",
+		"GET /write", "GET /admin/sections", "GET /admin/documents/delete", "POST /download/new", "POST /notes",
 		"GET /logout", "GET /no-such-page",
 	} {
 		t.Run(route, func(t *testing.T) {
