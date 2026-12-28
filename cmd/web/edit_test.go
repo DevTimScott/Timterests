@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 	"timterests/cmd/web"
 	"timterests/internal/auth"
 	"timterests/internal/storage"
@@ -209,6 +210,93 @@ func TestSavedTextComesBackAsTyped(t *testing.T) {
 	}
 }
 
+func TestEditingKeepsTheSameFile(t *testing.T) {
+	for _, key := range editableDocuments() {
+		s := editableStorage(t)
+
+		before, err := web.ListAllDocuments(t.Context(), *s)
+		if err != nil {
+			t.Fatalf("failed to list documents: %v", err)
+		}
+
+		_, form := openEditor(t, s, key)
+		form.Set("title", "New title")
+		form.Set("date", "2023-05-01")
+		saveEdit(t, s, form)
+
+		after, err := web.ListAllDocuments(t.Context(), *s)
+		if err != nil {
+			t.Fatalf("failed to list documents: %v", err)
+		}
+
+		if len(after) != len(before) {
+			t.Errorf("%s: %d files after a new title and date, want %d", key, len(after), len(before))
+		}
+
+		if fields := savedFields(t, s, key); fields["title"] != "New title" || fields["document-key"] != nil {
+			t.Errorf("%s: unexpected saved fields: %v", key, fields)
+		}
+	}
+}
+
+func TestEditingKeepsFieldsTheFormDoesNotShow(t *testing.T) {
+	s := editableStorage(t)
+	key := "notes/test-note.yaml"
+
+	err := s.WriteFile(t.Context(), key, []byte("title: First name\ndate: \"2026-01-01\"\nsource: Not in the form\n"))
+	if err != nil {
+		t.Fatalf("failed to write %s: %v", key, err)
+	}
+
+	_, form := openEditor(t, s, key)
+	saveEdit(t, s, form)
+
+	if got := savedFields(t, s, key)["source"]; got != "Not in the form" {
+		t.Errorf("source after saving = %v, want it kept", got)
+	}
+}
+
+func TestLastUpdatedIsTodayOnlyWhenEditing(t *testing.T) {
+	s := testSetup(t, t.Context())
+
+	_, form := openEditor(t, s, "notes/test-note.yaml")
+	if got, want := form.Get("updated"), time.Now().Format(time.DateOnly); got != want {
+		t.Errorf("last updated when editing = %q, want %q", got, want)
+	}
+
+	if got := openNew(t, s, "notes").Find("#updated").AttrOr("value", "missing"); got != "" {
+		t.Errorf("last updated on a new note = %q, want it blank", got)
+	}
+}
+
+func TestNewDocumentShowsItsTypesFields(t *testing.T) {
+	s := testSetup(t, t.Context())
+
+	for docType, field := range map[string]string{
+		"notes": "#project", "projects": "#repository", "reading-list": "#author", "letters": "#occasion",
+	} {
+		if openNew(t, s, docType).Find(field).Length() != 1 {
+			t.Errorf("%s: expected the editor to show %s", docType, field)
+		}
+	}
+}
+
+func TestSaveRejectsOtherDocumentTypes(t *testing.T) {
+	s := editableStorage(t)
+
+	for _, form := range []url.Values{
+		{"document-type": {"images"}}, {"document-type": {"prompts"}}, {"document-type": {"notes/.."}},
+		{"document-type": {"notes"}, "document-key": {"letters/test-letter.yaml"}},
+	} {
+		form.Set("title", "Sneaky")
+		form.Set("date", "2026-01-01")
+
+		if rec := saveEdit(t, s, form); rec.Code != http.StatusBadRequest {
+			t.Errorf("saving %v: got %d, want 400", form, rec.Code)
+		}
+	}
+}
+
 func TestEditorRejectsOtherKeys(t *testing.T) {
 	s := editableStorage(t)
 	a, addAuthCookie := testAuthentication(t)
@@ -247,8 +335,8 @@ func TestNoteEditorOffersEveryProject(t *testing.T) {
 	}
 }
 
-// newDocument returns the values the editor of a new document would post.
-func newDocument(t *testing.T, s *storage.Storage, docType string) url.Values {
+// openNew returns the editor for a new document.
+func openNew(t *testing.T, s *storage.Storage, docType string) *goquery.Document {
 	t.Helper()
 
 	a, addAuthCookie := testAuthentication(t)
@@ -258,7 +346,14 @@ func newDocument(t *testing.T, s *storage.Storage, docType string) url.Values {
 	addAuthCookie(req)
 	web.NewDocumentHandler(rec, req, *s, docType, a)
 
-	doc := parsePage(t, rec)
+	return parsePage(t, rec)
+}
+
+// newDocument returns the values the editor of a new document would post.
+func newDocument(t *testing.T, s *storage.Storage, docType string) url.Values {
+	t.Helper()
+
+	doc := openNew(t, s, docType)
 	if value := doc.Find(".edit-form button[type=submit]").First().AttrOr("value", ""); value != "true" {
 		t.Errorf("%s: pressing Enter should save a draft, but the first button sends draft=%q", docType, value)
 	}

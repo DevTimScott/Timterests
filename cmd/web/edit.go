@@ -27,7 +27,7 @@ func EditDocumentHandler(w http.ResponseWriter, r *http.Request, s storage.Stora
 		return
 	}
 
-	data, err := getTypeContentRaw(r.Context(), path.Dir(key), key, 0, s)
+	data, err := getTypeContentRaw(r.Context(), path.Dir(key), key, s)
 	if err != nil {
 		HandleError(w, r, apperrors.StorageFailed(err), "EditDocumentHandler", "loadDocument")
 

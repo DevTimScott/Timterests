@@ -982,11 +982,6 @@ h1 + h2 > .heading-link {
 }
 
 /* Forms */
-.form-container {
-  max-width: 56rem;
-  margin: 0 auto;
-}
-
 .form-field {
   display: flex;
   flex-direction: column;

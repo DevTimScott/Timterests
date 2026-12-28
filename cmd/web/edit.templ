@@ -67,7 +67,7 @@ func listFilter(url string) templ.Attributes {
 }
 
 // cancelURL returns the page that replaces the editor on Cancel: the document, or its list for a new one.
-func cancelURL(data WriterFormData) string {
+func cancelURL(data DocumentFormData) string {
 	if data.Doc.S3Key == "" {
 		return "/" + data.DocType
 	}
@@ -95,7 +95,7 @@ templ SaveHiddenButton(label string) {
 
 // EditForm renders a document in place with its text and details as fields. In a new document or a draft
 // the first submit button saves the draft, so pressing Enter never publishes.
-templ EditForm(data WriterFormData) {
+templ EditForm(data DocumentFormData) {
 	<form
 		class="detail edit-form"
 		hx-history="false"

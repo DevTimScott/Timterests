@@ -35,7 +35,6 @@ func TestRobotsHandler(t *testing.T) {
 	for _, want := range []string{
 		"User-agent: *",
 		"Disallow: /admin",
-		"Disallow: /writer",
 		"Disallow: /login",
 		"Disallow: /download",
 		"Sitemap: https://example.com/sitemap.xml",

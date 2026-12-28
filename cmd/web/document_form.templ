@@ -6,68 +6,6 @@ import (
     "timterests/internal/model"
 )
 
-templ WriterPage(data WriterFormData) {
-    @Base("writer") {
-        @WriterDisplay(data)
-    }
-}
-
-templ WriterDisplay(data WriterFormData) {
-    <div id="writer-container" class="form-container">
-        <h1 class="category-title">Create a Document</h1>
-        @WriterFormContent(data)
-    </div>
-}
-
-templ WriterFormContent(data WriterFormData) {
-    <form id="writer-form" hx-post="/write" hx-on::response-error="showSaveError(this, event)" hx-on::send-error="showSaveError(this, event)">
-        if data.Doc.S3Key != "" {
-            <input type="hidden" name="document-type" value={data.DocType}>
-            <input type="hidden" name="document-key" value={data.Doc.S3Key}>
-        } else {
-            @DocumentTypeComponent(data.DocType)
-        }
-        <div class="form-field">
-            <label class="form-label" for="title">Title:</label>
-            <input class="form-input" type="text" id="title" name="title" value={data.Doc.Title} required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="subtitle">Subtitle:</label>
-            <input class="form-input" type="text" id="subtitle" name="subtitle" value={data.Doc.Subtitle} required>
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="preview">Preview:</label>
-            <input class="form-input" type="text" id="preview" name="preview" value={data.Doc.Preview}>
-        </div>
-        <div id="document-form">
-            @data.Fields
-        </div>
-        <div class="form-field">
-            <label class="form-label" for="body">Content:</label>
-            <textarea class="form-textarea" id="body" name="body" required>{data.Body}</textarea>
-        </div>
-        <div class="form-field">
-            <button class="button" type="submit">Submit</button>
-        </div>
-        @SaveErrors()
-    </form>
-}
-
-templ DocumentTypeComponent(doctype string) {
-    <div class="form-field">
-        <label class="form-label" for="document-type">Document Type:</label>
-        <select class="form-select" id="document-type" name="document-type"
-                hx-get="/writer/form"
-                hx-target="#document-form"
-                hx-trigger="change">
-            <option value="notes" selected?={doctype == "notes"}>Note</option>
-            <option value="letters" selected?={doctype == "letters"}>Letter</option>
-            <option value="projects" selected?={doctype == "projects"}>Project</option>
-            <option value="reading-list" selected?={doctype == "reading-list"}>Book</option>
-        </select>
-    </div>
-}
-
 templ NoteFormContent(note *model.Note, projects []model.Project) {
     <div class="form-field">
         <label class="form-label" for="date">Created:</label>
