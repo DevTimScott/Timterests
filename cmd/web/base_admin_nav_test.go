@@ -87,6 +87,16 @@ func TestBaseAlwaysLinksAdmin(t *testing.T) {
 	}
 }
 
+func TestBaseLinksPortfolio(t *testing.T) {
+	t.Setenv("PORTFOLIO_URL", "https://portfolio.example")
+
+	ctx := sections.WithSettings(context.Background(), sections.Settings{"notes": sections.Public})
+
+	if renderBase(t, ctx, "home").Find(`.footer-nav a[href="https://portfolio.example"]`).Length() != 1 {
+		t.Error("expected the footer to link the portfolio")
+	}
+}
+
 // Nav links are boosted, and sign-out posts through htmx so the request carries its body hash.
 func TestBaseBoostsNavigation(t *testing.T) {
 	doc := renderBase(t, context.Background(), "admin")

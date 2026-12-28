@@ -896,6 +896,11 @@ h1 + h2 > .heading-link {
   color: var(--text-quiet);
 }
 
+.home-lead a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
 .home-section-header {
   display: flex;
   flex-wrap: wrap;

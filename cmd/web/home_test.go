@@ -41,6 +41,26 @@ func TestHomeHandler(t *testing.T) {
 	})
 }
 
+func TestIntroductionLinksPortfolio(t *testing.T) {
+	t.Setenv("PORTFOLIO_URL", "https://portfolio.example")
+
+	var buf bytes.Buffer
+
+	err := web.Introduction().Render(context.Background(), &buf)
+	if err != nil {
+		t.Fatalf("failed to render introduction: %v", err)
+	}
+
+	doc, err := goquery.NewDocumentFromReader(&buf)
+	if err != nil {
+		t.Fatalf("failed to parse introduction: %v", err)
+	}
+
+	if got := doc.Find(`.home-lead a[href="https://portfolio.example"]`).Text(); got != "portfolio.example" {
+		t.Errorf("expected the portfolio link to read portfolio.example, got %q", got)
+	}
+}
+
 func TestHomeShowsLatestNotesAndTimterestsFirst(t *testing.T) {
 	s := storagetest.New(t, t.TempDir())
 

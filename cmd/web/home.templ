@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strings"
 	"timterests/internal/model"
 	"timterests/internal/sections"
 )
@@ -25,8 +26,11 @@ templ HomeContent(notes []model.Note, projects []model.Project) {
 
 templ Introduction() {
 	<section class="home-hero">
-		<h1 class="home-title">Technical notes on the things I learn while building software.</h1>
-		<p class="home-lead">A working journal of languages, tools and systems, written down so I remember them.</p>
+		<h1 class="home-title">A technical journal of what I build and what it teaches me.</h1>
+		<p class="home-lead">Languages, tools and systems, written down so I remember them.</p>
+		<p class="home-lead">
+			I'm { Site().AuthorName }, a software engineer. There's more about me at <a href={ templ.SafeURL(Site().PortfolioURL) }>{ strings.TrimPrefix(Site().PortfolioURL, "https://") }</a>.
+		</p>
 	</section>
 }
 

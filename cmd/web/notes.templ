@@ -17,7 +17,7 @@ func noteDescription(note model.Note) string {
 func buildNoteJSONLD(note model.Note) string {
 	data := map[string]any{
 		"@context":      "https://schema.org",
-		"@type":         "BlogPosting",
+		"@type":         "Article",
 		"headline":      note.Title,
 		"description":   noteDescription(note),
 		"datePublished": note.Date,
