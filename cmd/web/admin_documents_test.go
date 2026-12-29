@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"timterests/cmd/web"
@@ -59,6 +60,10 @@ func TestAdminDocumentsPageHandler(t *testing.T) {
 			t.Errorf("expected page title 'Documents', got %q", doc.Find("h1.category-title").Text())
 		}
 
+		if doc.Find(`a[href="/admin/upload"]`).Length() != 1 {
+			t.Error("expected the page to link the upload form")
+		}
+
 		if doc.Find("table.admin-table").Length() == 0 {
 			t.Error("expected admin-table, but it wasn't found")
 		}
@@ -67,6 +72,15 @@ func TestAdminDocumentsPageHandler(t *testing.T) {
 		if got := doc.Find(`form[action="/download"] input[name="key"]`).Length(); got != rows {
 			t.Errorf("expected a download action on each of %d rows, got %d", rows, got)
 		}
+
+		doc.Find("table.admin-table tbody tr").Each(func(_ int, row *goquery.Selection) {
+			key := row.Find(`form[action="/download"] input[name="key"]`).AttrOr("value", "")
+			want := "/admin/documents/edit?key=" + url.QueryEscape(key)
+
+			if got := row.Find("button[hx-get]").AttrOr("hx-get", ""); got != want || !strings.HasSuffix(key, ".yaml") {
+				t.Errorf("Edit opens %q, want %q", got, want)
+			}
+		})
 	})
 
 	t.Run("renders just the table from the table route", func(t *testing.T) {
@@ -307,7 +321,7 @@ func TestAdminDocumentsSortByModified(t *testing.T) {
 		var dates []string
 
 		doc.Find("table.admin-table tbody tr").Each(func(_ int, row *goquery.Selection) {
-			date := strings.TrimSpace(row.Find("td").Eq(4).Text())
+			date := strings.TrimSpace(row.Find("td").Eq(2).Text())
 			if date != "" {
 				dates = append(dates, date)
 			}
@@ -346,7 +360,7 @@ func TestAdminDocumentsSortByModified(t *testing.T) {
 		var dates []string
 
 		doc.Find("table.admin-table tbody tr").Each(func(_ int, row *goquery.Selection) {
-			date := strings.TrimSpace(row.Find("td").Eq(4).Text())
+			date := strings.TrimSpace(row.Find("td").Eq(2).Text())
 			if date != "" {
 				dates = append(dates, date)
 			}
@@ -416,7 +430,7 @@ func TestAdminDocumentsFilters(t *testing.T) {
 		}
 
 		for _, got := range types {
-			if got != "notes" {
+			if got != "Notes" {
 				t.Errorf("expected only notes, got %q", got)
 			}
 		}
@@ -449,7 +463,7 @@ func TestAdminDocumentsFilters(t *testing.T) {
 	t.Run("filters survive sorting links", func(t *testing.T) {
 		types := rowsFor(t, "?type=notes&sort=modified&dir=desc")
 		for _, got := range types {
-			if got != "notes" {
+			if got != "Notes" {
 				t.Errorf("expected filter to persist through sorting, got %q", got)
 			}
 		}
@@ -479,4 +493,53 @@ func TestListAllDocuments(t *testing.T) {
 			t.Errorf("expected documents from multiple types, got: %v", types)
 		}
 	})
+
+	t.Run("lists a document's two files once", func(t *testing.T) {
+		s, _ := seedDocument(t, "paired")
+
+		docs, err := web.ListAllDocuments(t.Context(), *s)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if len(docs) != 1 || docs[0].Key != "notes/paired.yaml" || docs[0].Filename != "paired" {
+			t.Errorf("expected one entry for the pair, got %+v", docs)
+		}
+	})
+}
+
+func TestAdminDocumentsShowsDrafts(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+	s := editableStorage(t)
+
+	for _, key := range editableDocuments() {
+		_, form := openEditor(t, s, key)
+		form.Set("draft", "true")
+		saveEdit(t, s, form)
+	}
+
+	total, err := web.ListAllDocuments(t.Context(), *s)
+	if err != nil {
+		t.Fatalf("failed to list documents: %v", err)
+	}
+
+	drafts := len(editableDocuments())
+
+	for show, want := range map[string]struct{ rows, marked int }{
+		"drafts": {drafts, drafts}, "published": {len(total) - drafts, 0},
+		"": {len(total), drafts}, "nonsense": {len(total), drafts},
+	} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents?show="+show, nil)
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.AdminDocumentsPageHandler(rec, req, *s, a)
+
+		page := parsePage(t, rec)
+		rows, marked := page.Find("table.admin-table tbody tr").Length(), page.Find("table.admin-table .draft-badge").Length()
+
+		if rows != want.rows || marked != want.marked {
+			t.Errorf("show=%q: %d rows with %d marked, want %d with %d", show, rows, marked, want.rows, want.marked)
+		}
+	}
 }

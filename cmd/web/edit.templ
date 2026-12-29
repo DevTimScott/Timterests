@@ -6,13 +6,18 @@ import (
 	"timterests/internal/service"
 )
 
+// editURL returns the address of the editor for the document at key.
+func editURL(key string) string {
+	return "/admin/documents/edit?key=" + url.QueryEscape(key)
+}
+
 // EditButton renders the button that swaps a document for its editor. Public pages are the same for
 // everyone, so it is always there but hidden, and a script shows it to a signed-in admin.
 templ EditButton(dc model.DisplayContent) {
 	<button
 		type="button"
 		class="button button-quiet edit-button"
-		hx-get={ "/admin/documents/edit?key=" + url.QueryEscape(dc.S3Key) }
+		hx-get={ editURL(dc.S3Key) }
 		hx-target="#main-content"
 		hx-swap="innerHTML show:window:top"
 		hx-on::response-error="showErrorPage(event)"

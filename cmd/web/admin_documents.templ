@@ -2,7 +2,8 @@ package web
 
 import (
 	"strconv"
-	"timterests/internal/storage"
+	"timterests/cmd/web/components"
+	"timterests/internal/service"
 )
 
 templ AdminDocumentsPage(params AdminDocumentsParams) {
@@ -13,13 +14,16 @@ templ AdminDocumentsPage(params AdminDocumentsParams) {
 
 templ AdminDocumentsDisplay(params AdminDocumentsParams) {
 	<div id="admin-documents-container">
-		<h1 class="category-title">Documents</h1>
+		<div class="list-heading">
+			<h1 class="category-title">Documents</h1>
+			<a href="/admin/upload" class="button">Upload</a>
+		</div>
 		@AdminDocumentsTable(params)
 	</div>
 }
 
 templ AdminDocumentsTable(params AdminDocumentsParams) {
-	<div id="documents-table-wrapper" class="card-container-static">
+	<div id="documents-table-wrapper">
 		<form
 			hx-get="/admin/documents/table"
 			hx-target="#documents-table-wrapper"
@@ -28,67 +32,71 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 		>
 			<input type="hidden" name="sort" value={ params.SortBy }/>
 			<input type="hidden" name="dir" value={ params.SortDir }/>
-			<input
-				type="text"
-				name="q"
-				value={ params.Query }
-				placeholder="Search by filename..."
-				class="form-input admin-search-input"
-			/>
-			<select name="type" class="filter-select admin-filter" aria-label="Filter by document type">
-				<option value="">All types</option>
-				for _, t := range params.DocTypes {
-					<option value={ t } selected?={ params.DocType == t }>{ t }</option>
-				}
-			</select>
-			<input
-				type="date"
-				name="from"
-				value={ params.From }
-				class="form-input admin-filter"
-				aria-label="Modified from"
-			/>
-			<input
-				type="date"
-				name="to"
-				value={ params.To }
-				class="form-input admin-filter"
-				aria-label="Modified to"
-			/>
-			<button type="submit" class="button">Apply</button>
-			if params.Query != "" || params.DocType != "" || params.From != "" || params.To != "" {
-				<a href="/admin/documents" class="button">Clear</a>
+			<div class="filter-field admin-filter-wide">
+				<label class="filter-label" for="documents-search">Search</label>
+				<input type="text" id="documents-search" name="q" value={ params.Query } placeholder="Search by name" aria-label="Search by name" class="form-input"/>
+			</div>
+			<div class="filter-field admin-filter-wide">
+				<label class="filter-label" for="documents-type">Type</label>
+				<select id="documents-type" name="type" class="filter-select" aria-label="Filter by document type">
+					<option value="">All types</option>
+					for _, t := range params.DocTypes {
+						<option value={ t } selected?={ params.DocType == t }>{ pageTitlePrefixes[t] }</option>
+					}
+				</select>
+			</div>
+			<div class="filter-field admin-filter-wide">
+				<label class="filter-label" for="documents-show">Show</label>
+				<select id="documents-show" name="show" class="filter-select" aria-label="Show drafts or published documents">
+					<option value={ service.AllDocuments }>Drafts and published</option>
+					<option value={ service.PublishedOnly } selected?={ params.Show == service.PublishedOnly }>Published</option>
+					<option value={ service.DraftsOnly } selected?={ params.Show == service.DraftsOnly }>Drafts</option>
+				</select>
+			</div>
+			<div class="filter-field">
+				<label class="filter-label" for="modified-from">Modified from</label>
+				<input type="date" id="modified-from" name="from" value={ params.From } class="form-input"/>
+			</div>
+			<div class="filter-field">
+				<label class="filter-label" for="modified-to">To</label>
+				<input type="date" id="modified-to" name="to" value={ params.To } class="form-input"/>
+			</div>
+			<button type="submit" class="button button-quiet">Apply</button>
+			if params.Query != "" || params.DocType != "" || params.Show != service.AllDocuments || params.From != "" || params.To != "" {
+				<a href="/admin/documents" class="button button-quiet">Clear</a>
 			}
 		</form>
-            <div class="admin-table-wrapper">
+		<div class="admin-table-wrapper">
 			<table class="admin-table">
 				<thead>
 					<tr>
-						<th>@adminSortLink("filename", "Filename", params)</th>
+						<th>@adminSortLink("filename", "Name", params)</th>
 						<th>Type</th>
-						<th>Source</th>
-						<th>Size</th>
-						<th>@adminSortLink("modified", "Last Modified", params)</th>
-						<th>Actions</th>
+						<th>@adminSortLink("modified", "Last modified", params)</th>
+						<th class="admin-row-actions">Actions</th>
 					</tr>
 				</thead>
 				<tbody>
 					for _, doc := range params.Docs {
-						<tr>
-							<td>{ doc.Filename }</td>
-							<td>{ doc.DocType }</td>
-							<td>{ doc.Source }</td>
-							<td>{ storage.FormatFileSize(doc.Size) }</td>
-							<td>{ doc.LastModified.Format("2006-01-02 15:04") }</td>
+						<tr class={ templ.KV("card-draft", doc.Draft) }>
+							<td class="admin-table-name">
+								{ doc.Filename }
+								@components.DraftBadge(doc.Draft)
+							</td>
+							<td>{ pageTitlePrefixes[doc.DocType] }</td>
+							<td>{ doc.LastModified.Format("Jan 2, 2006") }</td>
 							<td class="admin-row-actions">
-								<form method="GET" action="/writer" class="action-form">
-									<input type="hidden" name="document-type" value={ doc.DocType }/>
-									<input type="hidden" name="document-key" value={ doc.Key }/>
-									<button type="submit" class="button button-sm">Edit</button>
-								</form>
+								<button
+									type="button"
+									class="row-action"
+									hx-get={ editURL(doc.Key) }
+									hx-target="#main-content"
+									hx-swap="innerHTML show:window:top"
+									hx-on::response-error="showErrorPage(event)"
+								>Edit</button>
 								<form method="GET" action="/download" class="action-form">
 									<input type="hidden" name="key" value={ doc.Key }/>
-									<button type="submit" class="button button-sm">Download</button>
+									<button type="submit" class="row-action">Download</button>
 								</form>
 								<form
 									class="action-form"
@@ -98,14 +106,14 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 									hx-confirm={ "Delete " + doc.Filename + "? This removes the document and cannot be undone." }
 								>
 									<input type="hidden" name="key" value={ doc.Key }/>
-									<button type="submit" class="button button-sm button-danger">Delete</button>
+									<button type="submit" class="row-action row-action-danger">Delete</button>
 								</form>
 							</td>
 						</tr>
 					}
 					if len(params.Docs) == 0 {
 						<tr>
-							<td colspan="6" class="admin-table-empty">No documents found.</td>
+							<td colspan="4" class="admin-table-empty">No documents found.</td>
 						</tr>
 					}
 				</tbody>
@@ -114,11 +122,11 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 		if params.TotalPages > 1 {
 			<div class="admin-pagination">
 				if params.Page > 1 {
-					<a href={ templ.SafeURL(buildDocumentsURL(params, params.SortBy, params.SortDir, params.Page-1)) } class="button button-sm" hx-get={ buildDocumentsTableURL(params, params.SortBy, params.SortDir, params.Page-1) } hx-target="#documents-table-wrapper" hx-swap="outerHTML">← Previous</a>
+					<a href={ templ.SafeURL(buildDocumentsURL(params, params.SortBy, params.SortDir, params.Page-1)) } class="button button-sm button-quiet" hx-get={ buildDocumentsTableURL(params, params.SortBy, params.SortDir, params.Page-1) } hx-target="#documents-table-wrapper" hx-swap="outerHTML">← Previous</a>
 	}
 				<span class="admin-page-info">Page { strconv.Itoa(params.Page) } of { strconv.Itoa(params.TotalPages) }</span>
 				if params.Page < params.TotalPages {
-					<a href={ templ.SafeURL(buildDocumentsURL(params, params.SortBy, params.SortDir, params.Page+1)) } class="button button-sm" hx-get={ buildDocumentsTableURL(params, params.SortBy, params.SortDir, params.Page+1) } hx-target="#documents-table-wrapper" hx-swap="outerHTML">Next →</a>
+					<a href={ templ.SafeURL(buildDocumentsURL(params, params.SortBy, params.SortDir, params.Page+1)) } class="button button-sm button-quiet" hx-get={ buildDocumentsTableURL(params, params.SortBy, params.SortDir, params.Page+1) } hx-target="#documents-table-wrapper" hx-swap="outerHTML">Next →</a>
 				}
 			</div>
 		}

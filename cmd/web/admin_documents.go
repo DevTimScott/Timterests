@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -17,20 +18,20 @@ import (
 
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
+	"timterests/internal/model"
+	"timterests/internal/service"
 	"timterests/internal/storage"
 )
 
 const docsPerPage = 20
 
-// DocumentInfo holds metadata about a stored document.
+// DocumentInfo holds metadata about a stored document, which is a .yaml and a .md file of the same name.
 type DocumentInfo struct {
-	Filename     string
-	Key          string
+	Filename     string // without its extension
+	Key          string // the .yaml file's key
 	DocType      string
-	Source       string
-	Size         int64
-	LastModified time.Time
-	Index        int
+	LastModified time.Time // of whichever file changed last
+	Draft        bool
 }
 
 // DocTypes returns the content directories the admin dashboard lists. A function
@@ -44,6 +45,7 @@ type AdminDocumentsParams struct {
 	Docs       []DocumentInfo
 	Query      string
 	DocType    string // empty means all types
+	Show       string // all, published or drafts
 	From       string // YYYY-MM-DD, inclusive
 	To         string // YYYY-MM-DD, inclusive
 	SortBy     string
@@ -79,6 +81,7 @@ func renderAdminDocuments(
 
 	query := r.URL.Query().Get("q")
 	docType := r.URL.Query().Get("type")
+	show := r.URL.Query().Get("show")
 	from := r.URL.Query().Get("from")
 	to := r.URL.Query().Get("to")
 	sortBy := r.URL.Query().Get("sort")
@@ -88,6 +91,10 @@ func renderAdminDocuments(
 	// An unrecognised type would otherwise filter everything away with no clue why.
 	if docType != "" && !slices.Contains(DocTypes(), docType) {
 		docType = ""
+	}
+
+	if show != service.DraftsOnly && show != service.PublishedOnly {
+		show = service.AllDocuments
 	}
 
 	if sortBy == "" {
@@ -111,6 +118,8 @@ func renderAdminDocuments(
 	}
 
 	docs = filterDocs(docs, query, docType, from, to)
+	markDrafts(r.Context(), s, docs)
+	docs = filterDrafts(docs, show)
 	sortDocs(docs, sortBy, sortDir)
 
 	// Paginate
@@ -128,6 +137,7 @@ func renderAdminDocuments(
 		Docs:       docs[start:end],
 		Query:      query,
 		DocType:    docType,
+		Show:       show,
 		From:       from,
 		To:         to,
 		SortBy:     sortBy,
@@ -182,6 +192,31 @@ func filterDocs(docs []DocumentInfo, query, docType, from, to string) []Document
 	return filtered
 }
 
+// markDrafts sets which documents are drafts. One that can't be read stays listed, so an admin can still fix it.
+func markDrafts(ctx context.Context, s storage.Storage, docs []DocumentInfo) {
+	for i := range docs {
+		var doc model.Document
+
+		err := s.GetPreparedFile(ctx, docs[i].Key, &doc)
+		if err != nil {
+			log.Printf("markDrafts: failed to read %s: %v", docs[i].Key, err)
+
+			continue
+		}
+
+		docs[i].Draft = doc.Draft
+	}
+}
+
+// filterDrafts returns the documents that show asks for: all of them, only drafts or only published ones.
+func filterDrafts(docs []DocumentInfo, show string) []DocumentInfo {
+	if show == service.AllDocuments {
+		return docs
+	}
+
+	return slices.DeleteFunc(docs, func(d DocumentInfo) bool { return d.Draft != (show == service.DraftsOnly) })
+}
+
 func parseFilterDate(value string) (time.Time, bool) {
 	if value == "" {
 		return time.Time{}, false
@@ -215,11 +250,11 @@ func sortDocs(docs []DocumentInfo, sortBy, sortDir string) {
 	})
 }
 
-// ListAllDocuments collects DocumentInfo from all content type directories.
+// ListAllDocuments returns every document of every content type, one entry for each pair of files.
 func ListAllDocuments(ctx context.Context, s storage.Storage) ([]DocumentInfo, error) {
-	source := "S3"
-
 	var docs []DocumentInfo
+
+	listed := map[string]int{}
 
 	for _, docType := range DocTypes() {
 		objects, err := s.ListObjects(ctx, docType+"/")
@@ -227,21 +262,30 @@ func ListAllDocuments(ctx context.Context, s storage.Storage) ([]DocumentInfo, e
 			return nil, fmt.Errorf("listing %s: %w", docType, err)
 		}
 
-		for i, obj := range objects {
-			key := aws.ToString(obj.Key)
+		for _, obj := range objects {
+			file := aws.ToString(obj.Key)
 
-			if key == "" || strings.HasSuffix(key, "/") {
+			if file == "" || strings.HasSuffix(file, "/") {
 				continue
 			}
 
+			key := strings.TrimSuffix(file, filepath.Ext(file)) + ".yaml"
+			modified := aws.ToTime(obj.LastModified)
+
+			if i, found := listed[key]; found {
+				if modified.After(docs[i].LastModified) {
+					docs[i].LastModified = modified
+				}
+
+				continue
+			}
+
+			listed[key] = len(docs)
 			docs = append(docs, DocumentInfo{
-				Filename:     filepath.Base(key),
+				Filename:     strings.TrimSuffix(filepath.Base(key), ".yaml"),
 				Key:          key,
 				DocType:      docType,
-				Source:       source,
-				Size:         aws.ToInt64(obj.Size),
-				LastModified: aws.ToTime(obj.LastModified),
-				Index:        i,
+				LastModified: modified,
 			})
 		}
 	}
@@ -268,6 +312,7 @@ func documentsQuery(p AdminDocumentsParams, sortBy, sortDir string, page int) st
 	for key, value := range map[string]string{
 		"q":    p.Query,
 		"type": p.DocType,
+		"show": p.Show,
 		"from": p.From,
 		"to":   p.To,
 	} {
