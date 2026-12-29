@@ -34,9 +34,9 @@ var pageTitlePrefixes = map[string]string{
 
 func pageDescription(activePage string) string {
 	descriptions := map[string]string{
-		"home":         Site().Name + " — technical notes on the languages, tools and systems I learn while building software.",
+		"home":         Site().Name + " — a technical journal of what I build and what it teaches me.",
 		"notes":        "Notes on software engineering, Go, cloud infrastructure, and lessons from building real systems.",
-		"projects":     "Software projects and builds — from web apps to developer tools.",
+		"projects":     "Software projects and builds — from applications to developer tools.",
 		"reading-list": "Books on software, leadership, and craft — a curated reading list.",
 	}
 
@@ -165,9 +165,7 @@ templ headMeta(activePage string, m MetaProps) {
 	<meta name="twitter:title" content={ m.Title }/>
 	<meta name="twitter:description" content={ m.Description }/>
 	if ld := pageJSONLD(activePage, m); ld != "" {
-		<script type="application/ld+json">
-			@templ.Raw(ld)
-		</script>
+		@templ.JSONScript("", json.RawMessage(ld)).WithType("application/ld+json")
 	}
 }
 
@@ -264,6 +262,7 @@ templ Base(activePage string, metas ...MetaProps) {
 						if sections.FromContext(ctx).IsPublic("notes") {
 							<a href="/rss.xml" class="nav-footer-link" hx-boost="false">RSS</a>
 						}
+						<a href={ templ.SafeURL(Site().PortfolioURL) } class="nav-footer-link">Portfolio</a>
 						<a href="/admin" class="nav-footer-link">Admin</a>
 						if isAdminPage(ctx, activePage) {
 							<a href="/admin/documents" class="nav-footer-link">Documents</a>

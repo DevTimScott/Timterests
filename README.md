@@ -1,6 +1,6 @@
 # timterests
 
-Personal blog to cover topics that I am interested in.
+A technical journal of what I build and what it teaches me.
 Tools and platforms utized for this project:
 
 - Go

@@ -1,7 +1,9 @@
 package web_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"encoding/xml"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +11,11 @@ import (
 	"testing"
 
 	"timterests/cmd/web"
+	"timterests/internal/model"
 	"timterests/internal/sections"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/a-h/templ"
 )
 
 func TestRobotsHandler(t *testing.T) {
@@ -37,6 +43,46 @@ func TestRobotsHandler(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("robots.txt missing %q", want)
 		}
+	}
+}
+
+// structuredData parses the JSON-LD script that component renders.
+func structuredData(t *testing.T, component templ.Component) map[string]any {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	err := component.Render(context.Background(), &buf)
+	if err != nil {
+		t.Fatalf("failed to render page: %v", err)
+	}
+
+	doc, err := goquery.NewDocumentFromReader(&buf)
+	if err != nil {
+		t.Fatalf("failed to parse page: %v", err)
+	}
+
+	var data map[string]any
+
+	err = json.Unmarshal([]byte(doc.Find(`script[type="application/ld+json"]`).Text()), &data)
+	if err != nil {
+		t.Fatalf("structured data is not valid JSON: %v", err)
+	}
+
+	return data
+}
+
+func TestStructuredDataParses(t *testing.T) {
+	home := structuredData(t, web.Base("home"))
+	if home["@type"] != "Organization" {
+		t.Errorf("expected home @type Organization, got %v", home["@type"])
+	}
+
+	note := model.Note{Document: model.Document{Title: `Quotes "and" </script> tags`}}
+
+	data := structuredData(t, web.NotePage(note, model.DisplayContent{}, model.Project{}, model.Note{}, model.Note{}))
+	if data["@type"] != "Article" || data["headline"] != note.Title {
+		t.Errorf("unexpected note structured data: %v", data)
 	}
 }
 

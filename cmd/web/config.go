@@ -11,6 +11,7 @@ type SiteConfig struct {
 	URL            string // SITE_URL
 	Description    string // SITE_DESCRIPTION
 	RepoURL        string // REPO_URL
+	PortfolioURL   string // PORTFOLIO_URL
 	FontAwesomeKit string // FONTAWESOME_KIT_ID
 }
 
@@ -24,6 +25,7 @@ func Site() SiteConfig {
 		Description: envOr("SITE_DESCRIPTION",
 			"Tim Scott's personal site — notes, projects, and a curated reading list."),
 		RepoURL:        envOr("REPO_URL", "https://github.com/DevTimScott/timterests"),
+		PortfolioURL:   envOr("PORTFOLIO_URL", "https://timscott.dev"),
 		FontAwesomeKit: envOr("FONTAWESOME_KIT_ID", "3453ab8a44"),
 	}
 }

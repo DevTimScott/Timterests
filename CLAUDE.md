@@ -24,7 +24,7 @@ go test ./cmd/web/ -run TestNotesPageHandler -v
 
 ## Architecture
 
-This is a personal blog and content management system built with Go, Templ, and HTMX.
+This is a technical journal and content management system built with Go, Templ, and HTMX.
 
 ### Request Flow
 
@@ -115,7 +115,8 @@ Set `LOCAL_STORAGE_DIR` to work from files instead: `NewStorage` then starts an 
 | `AUTHOR_NAME`                    | Author name for footer, JSON-LD, descriptions (default: `Tim Scott`)             |
 | `SITE_DESCRIPTION`               | Fallback meta description                                                        |
 | `REPO_URL`                       | GitHub repo URL for footer link                                                  |
-| `FONTAWESOME_KIT_ID`             | FontAwesome kit ID; omit to disable icons                                        |
+| `PORTFOLIO_URL`                  | Portfolio URL linked from the footer and the home intro                          |
+| `FONTAWESOME_KIT_ID`             | FontAwesome kit ID; omit to use the built-in kit                                 |
 | `SSL_CERT_FILE` / `SSL_KEY_FILE` | Optional TLS; server falls back to HTTP if absent                                |
 | `ORIGIN_SECRET`                  | CloudFront's `X-Origin-Secret` value; others get 403. Omit locally               |
 | `SSM_PARAMETER_PATH`             | Loads every SSM param under this path into the env at startup. Omit locally      |
