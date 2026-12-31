@@ -16,6 +16,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/aws/aws-sdk-go-v2/aws"
 
+	"timterests/cmd/web/components"
 	"timterests/internal/auth"
 	apperrors "timterests/internal/errors"
 	"timterests/internal/model"
@@ -32,6 +33,7 @@ type DocumentInfo struct {
 	DocType      string
 	LastModified time.Time // of whichever file changed last
 	Draft        bool
+	Tags         []string
 }
 
 // DocTypes returns the content directories the admin dashboard lists. A function
@@ -46,6 +48,8 @@ type AdminDocumentsParams struct {
 	Query      string
 	DocType    string // empty means all types
 	Show       string // all, published or drafts
+	Tag        string // empty means all tags
+	Tags       []components.FilterOption
 	From       string // YYYY-MM-DD, inclusive
 	To         string // YYYY-MM-DD, inclusive
 	SortBy     string
@@ -82,6 +86,7 @@ func renderAdminDocuments(
 	query := r.URL.Query().Get("q")
 	docType := r.URL.Query().Get("type")
 	show := r.URL.Query().Get("show")
+	tag := r.URL.Query().Get("tag")
 	from := r.URL.Query().Get("from")
 	to := r.URL.Query().Get("to")
 	sortBy := r.URL.Query().Get("sort")
@@ -117,9 +122,16 @@ func renderAdminDocuments(
 		return
 	}
 
+	readDetails(r.Context(), s, docs)
+
+	if !slices.Contains(documentTags(docs), tag) {
+		tag = ""
+	}
+
 	docs = filterDocs(docs, query, docType, from, to)
-	markDrafts(r.Context(), s, docs)
 	docs = filterDrafts(docs, show)
+	tags := tagOptions(documentTags(docs), tag)
+	docs = filterTag(docs, tag)
 	sortDocs(docs, sortBy, sortDir)
 
 	// Paginate
@@ -138,6 +150,8 @@ func renderAdminDocuments(
 		Query:      query,
 		DocType:    docType,
 		Show:       show,
+		Tag:        tag,
+		Tags:       tags,
 		From:       from,
 		To:         to,
 		SortBy:     sortBy,
@@ -192,19 +206,21 @@ func filterDocs(docs []DocumentInfo, query, docType, from, to string) []Document
 	return filtered
 }
 
-// markDrafts sets which documents are drafts. One that can't be read stays listed, so an admin can still fix it.
-func markDrafts(ctx context.Context, s storage.Storage, docs []DocumentInfo) {
+// readDetails opens each document for its draft state and tags. One that can't be read stays listed, so an
+// admin can still fix it.
+func readDetails(ctx context.Context, s storage.Storage, docs []DocumentInfo) {
 	for i := range docs {
 		var doc model.Document
 
 		err := s.GetPreparedFile(ctx, docs[i].Key, &doc)
 		if err != nil {
-			log.Printf("markDrafts: failed to read %s: %v", docs[i].Key, err)
+			log.Printf("readDetails: failed to read %s: %v", docs[i].Key, err)
 
 			continue
 		}
 
 		docs[i].Draft = doc.Draft
+		docs[i].Tags = doc.Tags
 	}
 }
 
@@ -215,6 +231,26 @@ func filterDrafts(docs []DocumentInfo, show string) []DocumentInfo {
 	}
 
 	return slices.DeleteFunc(docs, func(d DocumentInfo) bool { return d.Draft != (show == service.DraftsOnly) })
+}
+
+// documentTags returns the tags of every document, once for each document that has them.
+func documentTags(docs []DocumentInfo) []string {
+	var tags []string
+
+	for _, d := range docs {
+		tags = append(tags, d.Tags...)
+	}
+
+	return tags
+}
+
+// filterTag returns the documents that have tag, or all of them when it is empty.
+func filterTag(docs []DocumentInfo, tag string) []DocumentInfo {
+	if tag == "" {
+		return docs
+	}
+
+	return slices.DeleteFunc(docs, func(d DocumentInfo) bool { return !slices.Contains(d.Tags, tag) })
 }
 
 func parseFilterDate(value string) (time.Time, bool) {
@@ -313,6 +349,7 @@ func documentsQuery(p AdminDocumentsParams, sortBy, sortDir string, page int) st
 		"q":    p.Query,
 		"type": p.DocType,
 		"show": p.Show,
+		"tag":  p.Tag,
 		"from": p.From,
 		"to":   p.To,
 	} {

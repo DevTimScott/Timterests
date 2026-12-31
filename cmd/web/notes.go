@@ -46,18 +46,27 @@ type NoteFilters struct {
 	Projects []components.FilterOption
 }
 
-// tagOptions counts the notes under each tag, most used first, and always includes current.
-func tagOptions(notes []model.Note, current string) []components.FilterOption {
+// noteTags returns the tags of every note, once for each note that has them.
+func noteTags(notes []model.Note) []string {
+	var tags []string
+
+	for _, note := range notes {
+		tags = append(tags, note.Tags...)
+	}
+
+	return tags
+}
+
+// tagOptions counts how often each tag is used, most used first, and always includes current.
+func tagOptions(tags []string, current string) []components.FilterOption {
 	var options []components.FilterOption
 
 	if current != "" {
 		options = append(options, components.FilterOption{Value: current, Label: current})
 	}
 
-	for _, note := range notes {
-		for _, tag := range note.Tags {
-			options = countOption(options, tag, tag)
-		}
+	for _, tag := range tags {
+		options = countOption(options, tag, tag)
 	}
 
 	return sortOptions(options)
@@ -130,7 +139,7 @@ func NotesPageHandler(w http.ResponseWriter, r *http.Request, s storage.Storage,
 
 	filters := NoteFilters{
 		Tag:      currentTag,
-		Tags:     tagOptions(filterNotes(notes, "", currentProject), currentTag),
+		Tags:     tagOptions(noteTags(filterNotes(notes, "", currentProject)), currentTag),
 		Project:  currentProject,
 		Projects: projectOptions(filterNotes(notes, currentTag, ""), projects, currentProject),
 	}

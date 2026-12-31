@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"timterests/cmd/web"
+	"timterests/internal/storage/storagetest"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -541,5 +543,76 @@ func TestAdminDocumentsShowsDrafts(t *testing.T) {
 		if rows != want.rows || marked != want.marked {
 			t.Errorf("show=%q: %d rows with %d marked, want %d with %d", show, rows, marked, want.rows, want.marked)
 		}
+	}
+}
+
+func TestAdminDocumentsFiltersByTag(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+	s := storagetest.New(t, t.TempDir())
+
+	for key, tags := range map[string]string{
+		"notes/one.yaml": "[go, htmx]", "projects/two.yaml": "[go]", "letters/three.yaml": "[family]",
+		"notes/four.yaml": "[]",
+	} {
+		err := s.WriteFile(t.Context(), key, []byte("title: T\ntags: "+tags+"\n"))
+		if err != nil {
+			t.Fatalf("failed to write %s: %v", key, err)
+		}
+	}
+
+	all := []string{"notes/four.yaml", "notes/one.yaml", "letters/three.yaml", "projects/two.yaml"}
+
+	for query, want := range map[string]struct {
+		rows    []string
+		options string
+	}{
+		"":                     {all, "All tags, go (2), family (1), htmx (1)"},
+		"?tag=go":              {[]string{"notes/one.yaml", "projects/two.yaml"}, "All tags, go (2), family (1), htmx (1)"},
+		"?tag=go&type=notes":   {[]string{"notes/one.yaml"}, "All tags, go (1), htmx (1)"},
+		"?tag=go&type=letters": {nil, "All tags, family (1), go (0)"},
+		"?tag=nonsense":        {all, "All tags, go (2), family (1), htmx (1)"},
+	} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents"+query, nil)
+		rec := httptest.NewRecorder()
+
+		addAuthCookie(req)
+		web.AdminDocumentsPageHandler(rec, req, *s, a)
+
+		page := parsePage(t, rec)
+		key := func(_ int, sel *goquery.Selection) string { return sel.AttrOr("value", "") }
+		text := func(_ int, sel *goquery.Selection) string { return strings.Join(strings.Fields(sel.Text()), " ") }
+
+		if rows := page.Find(`form[action="/download"] [name=key]`).Map(key); !slices.Equal(rows, want.rows) {
+			t.Errorf("%q lists %v, want %v", query, rows, want.rows)
+		}
+
+		if options := strings.Join(page.Find("#documents-tag option").Map(text), ", "); options != want.options {
+			t.Errorf("%q offers %q, want %q", query, options, want.options)
+		}
+
+		link := page.Find("th a").First().AttrOr("href", "")
+		if got, want := strings.Contains(link, "tag=go"), strings.Contains(query, "tag=go"); got != want {
+			t.Errorf("%q: sorting keeps the tag = %t, want %t", query, got, want)
+		}
+	}
+}
+
+func TestAdminDocumentsShowsTags(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+	s := storagetest.New(t, t.TempDir())
+
+	err := s.WriteFile(t.Context(), "notes/one.yaml", []byte("title: T\ntags: [go, htmx]\n"))
+	if err != nil {
+		t.Fatalf("failed to write the note: %v", err)
+	}
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents", nil)
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.AdminDocumentsPageHandler(rec, req, *s, a)
+
+	if got := parsePage(t, rec).Find(".admin-table-tags").Text(); got != "go, htmx" {
+		t.Errorf("tags = %q, want %q", got, "go, htmx")
 	}
 }
