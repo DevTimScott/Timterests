@@ -125,7 +125,6 @@ func TestRegisterRoutesEndpoints(t *testing.T) {
 		"/write",
 		"/write/suggest",
 		"/download",
-		"/download/new",
 		"/notes/test-note",
 		"/projects/test-project",
 		"/reading-list/test-book",

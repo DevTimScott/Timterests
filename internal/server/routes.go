@@ -148,9 +148,6 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /download", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.DownloadDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
 	}))
-	mux.Handle("POST /download/new", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		web.DownloadNewDocumentHandler(w, r, s.auth)
-	}))
 }
 
 // writerPage reads the writer's document type, list position and key, then renders it.
@@ -214,9 +211,9 @@ func (s *Server) registerSiteRoutes(mux *http.ServeMux) {
 // requireAuth redirects unauthenticated requests to the login page. Applied at
 // registration so a new admin route is covered by wrapping it rather than by
 // remembering a guard clause. Handlers keep their own auth checks for direct calls;
-// the method is enforced only by the route pattern. Every POST comes from htmx or
-// downloadForm, so a signed-out POST or htmx request gets HX-Redirect rather than a redirect the XHR
-// would follow. Reading HX-Request is safe here because these responses are never stored.
+// the method is enforced only by the route pattern. Every POST comes from htmx, so a
+// signed-out POST or htmx request gets HX-Redirect rather than a redirect the XHR would follow.
+// Reading HX-Request is safe here because these responses are never stored.
 func (s *Server) requireAuth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", noStoreCacheControl)

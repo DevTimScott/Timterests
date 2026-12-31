@@ -1,188 +1,142 @@
 package web_test
 
 import (
+	"archive/zip"
+	"bytes"
+	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"timterests/cmd/web"
-	"timterests/internal/auth"
 	"timterests/internal/storage/storagetest"
 )
 
-func TestDownloadNewDocumentHandler(t *testing.T) {
-	t.Run("redirects to login when unauthenticated", func(t *testing.T) {
-		a := auth.NewAuth("test-session", "test-signing-key-at-least-32-chars!!")
+// writeNoteFiles saves files, content by file name, in the notes folder under dir.
+func writeNoteFiles(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
 
-		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/download/new", nil)
-		rec := httptest.NewRecorder()
+	err := os.MkdirAll(filepath.Join(dir, "notes"), 0750)
+	if err != nil {
+		t.Fatalf("failed to create dir: %v", err)
+	}
 
-		web.DownloadNewDocumentHandler(rec, req, a)
-
-		if rec.Code != http.StatusUnauthorized {
-			t.Errorf("expected status 401, got %d", rec.Code)
+	for name, content := range files {
+		err = os.WriteFile(filepath.Join(dir, "notes", name), []byte(content), 0600)
+		if err != nil {
+			t.Fatalf("failed to write %s: %v", name, err)
 		}
-	})
-
-	t.Run("returns 400 when title is missing", func(t *testing.T) {
-		a, addAuthCookie := testAuthentication(t)
-
-		form := url.Values{}
-		form.Set("subtitle", "Sub")
-		form.Set("body", "Content")
-
-		req := httptest.NewRequestWithContext(
-			t.Context(), http.MethodPost, "/download/new",
-			strings.NewReader(form.Encode()),
-		)
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-		addAuthCookie(req)
-
-		rec := httptest.NewRecorder()
-
-		web.DownloadNewDocumentHandler(rec, req, a)
-
-		if rec.Code != http.StatusBadRequest {
-			t.Errorf("expected status 400, got %d", rec.Code)
-		}
-	})
-
-	t.Run("serves markdown file with correct headers", func(t *testing.T) {
-		a, addAuthCookie := testAuthentication(t)
-
-		form := url.Values{}
-		form.Set("title", "My Document")
-		form.Set("subtitle", "A subtitle")
-		form.Set("body", "Body content here")
-
-		req := httptest.NewRequestWithContext(
-			t.Context(), http.MethodPost, "/download/new",
-			strings.NewReader(form.Encode()),
-		)
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-		addAuthCookie(req)
-
-		rec := httptest.NewRecorder()
-
-		web.DownloadNewDocumentHandler(rec, req, a)
-
-		if rec.Code != http.StatusOK {
-			t.Errorf("expected status 200, got %d", rec.Code)
-		}
-
-		if ct := rec.Header().Get("Content-Type"); ct != "text/markdown" {
-			t.Errorf("expected Content-Type text/markdown, got %q", ct)
-		}
-
-		body := rec.Body.String()
-
-		if !strings.Contains(body, "# My Document") {
-			t.Error("expected markdown to contain title header")
-		}
-
-		if !strings.Contains(body, "## A subtitle") {
-			t.Error("expected markdown to contain subtitle header")
-		}
-
-		if !strings.Contains(body, "Body content here") {
-			t.Error("expected markdown to contain body content")
-		}
-	})
-
-	t.Run("downloads exactly what was typed", func(t *testing.T) {
-		a, addAuthCookie := testAuthentication(t)
-
-		form := url.Values{}
-		form.Set("title", `<script>alert("title")</script>`)
-		form.Set("subtitle", `<img src=x onerror=alert("subtitle")>`)
-		form.Set("body", `<script>alert("body")</script>`)
-
-		req := httptest.NewRequestWithContext(
-			t.Context(), http.MethodPost, "/download/new",
-			strings.NewReader(form.Encode()),
-		)
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-		addAuthCookie(req)
-
-		rec := httptest.NewRecorder()
-
-		web.DownloadNewDocumentHandler(rec, req, a)
-
-		if rec.Code != http.StatusOK {
-			t.Errorf("expected status 200, got %d", rec.Code)
-		}
-
-		want := "# <script>alert(\"title\")</script>\n## <img src=x onerror=alert(\"subtitle\")>\n\n" +
-			"<script>alert(\"body\")</script>"
-		if got := rec.Body.String(); got != want {
-			t.Errorf("downloaded %q, want %q", got, want)
-		}
-	})
+	}
 }
 
-func TestDownloadWhileEditingKeepsTheFileName(t *testing.T) {
-	a, addAuthCookie := testAuthentication(t)
+// unzip returns the content of each file in archive by name.
+func unzip(t *testing.T, archive []byte) map[string]string {
+	t.Helper()
 
-	form := url.Values{"title": {"New title"}, "document-key": {"notes/first-name-01-01-2026.yaml"}}
-
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/download/new", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	rec := httptest.NewRecorder()
-
-	addAuthCookie(req)
-	web.DownloadNewDocumentHandler(rec, req, a)
-
-	want := `attachment; filename="first-name-01-01-2026.md"`
-	if got := rec.Header().Get("Content-Disposition"); got != want {
-		t.Errorf("Content-Disposition = %q, want %q", got, want)
+	reader, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		t.Fatalf("failed to read zip: %v", err)
 	}
+
+	files := map[string]string{}
+
+	for _, entry := range reader.File {
+		content, err := fs.ReadFile(reader, entry.Name)
+		if err != nil {
+			t.Fatalf("failed to read %s from zip: %v", entry.Name, err)
+		}
+
+		files[entry.Name] = string(content)
+	}
+
+	return files
 }
 
 func TestDownloadDocumentHandler(t *testing.T) {
 	a, addAuthCookie := testAuthentication(t)
 
-	t.Run("serves paired .md file when given a .yaml key", func(t *testing.T) {
-		dir := t.TempDir()
-
-		mdContent := "# Test\n\nbody content"
-		mdPath := filepath.Join(dir, "notes", "test.md")
-
-		err := os.MkdirAll(filepath.Dir(mdPath), 0750)
-		if err != nil {
-			t.Fatalf("failed to create dir: %v", err)
+	t.Run("downloads both files in a form Upload takes back", func(t *testing.T) {
+		stored := map[string]string{
+			"test.yaml": "title: Test\ndate: \"2026-01-01\"\ndraft: true\n",
+			"test.md":   "# Test\n\nbody content",
 		}
 
-		err = os.WriteFile(mdPath, []byte(mdContent), 0600)
-		if err != nil {
-			t.Fatalf("failed to write md file: %v", err)
-		}
-
-		s := *storagetest.New(t, dir)
+		s, dir := uploadStorage(t)
+		writeNoteFiles(t, dir, stored)
 
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/download?key=notes/test.yaml", nil)
 		addAuthCookie(req)
 
 		rec := httptest.NewRecorder()
 
-		web.DownloadDocumentHandler(rec, req, s, "notes/test.yaml", a)
+		web.DownloadDocumentHandler(rec, req, *s, "notes/test.yaml", a)
 
 		if rec.Code != http.StatusOK {
-			t.Errorf("expected status 200, got %d", rec.Code)
+			t.Fatalf("expected status 200, got %d", rec.Code)
 		}
 
-		if ct := rec.Header().Get("Content-Type"); ct != "text/markdown" {
-			t.Errorf("expected Content-Type text/markdown, got %q", ct)
+		if ct := rec.Header().Get("Content-Type"); ct != "application/zip" {
+			t.Errorf("expected Content-Type application/zip, got %q", ct)
 		}
 
-		if cd := rec.Header().Get("Content-Disposition"); cd == "" {
-			t.Error("expected Content-Disposition header to be set")
+		if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="test.zip"` {
+			t.Errorf("unexpected Content-Disposition %q", cd)
+		}
+
+		downloaded := unzip(t, rec.Body.Bytes())
+		if !maps.Equal(downloaded, stored) {
+			t.Fatalf("downloaded files = %v, want %v", downloaded, stored)
+		}
+
+		upload := uploadRequest(t, "notes", map[string]string{
+			"yaml-file": "test.yaml|" + downloaded["test.yaml"],
+			"md-file":   "test.md|" + downloaded["test.md"],
+		})
+		addAuthCookie(upload)
+
+		restored, restoredDir := uploadStorage(t)
+		web.UploadDocumentHandler(httptest.NewRecorder(), upload, *restored, a)
+
+		for name, want := range stored {
+			got, err := os.ReadFile(filepath.Join(restoredDir, "notes", name))
+			if err != nil || string(got) != want {
+				t.Errorf("%s after uploading it again = %q, %v, want %q", name, got, err, want)
+			}
+		}
+	})
+
+	t.Run("returns 404 when one of the two files is missing", func(t *testing.T) {
+		s, dir := uploadStorage(t)
+		writeNoteFiles(t, dir, map[string]string{"test.yaml": "title: Test\n"})
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/download?key=notes/test.yaml", nil)
+		addAuthCookie(req)
+
+		rec := httptest.NewRecorder()
+
+		web.DownloadDocumentHandler(rec, req, *s, "notes/test.yaml", a)
+
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("expected status 404, got %d", rec.Code)
+		}
+	})
+
+	t.Run("returns 400 for a key that isn't a document", func(t *testing.T) {
+		s := *storagetest.New(t, t.TempDir())
+
+		for _, key := range []string{"settings/sections.yaml", "notes/test.md", "notes/../settings/sections.yaml"} {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/download", nil)
+			addAuthCookie(req)
+
+			rec := httptest.NewRecorder()
+
+			web.DownloadDocumentHandler(rec, req, s, key, a)
+
+			if rec.Code != http.StatusBadRequest {
+				t.Errorf("%s: expected status 400, got %d", key, rec.Code)
+			}
 		}
 	})
 
