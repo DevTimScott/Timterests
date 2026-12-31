@@ -16,7 +16,7 @@ import (
 
 // adminLinks select the controls that only appear in the nav on admin pages.
 func adminLinks() []string {
-	return []string{`a[href="/admin/documents"]`, `a[href="/writer"]`, `form[hx-post="/logout"]`}
+	return []string{`a[href="/admin/documents"]`, `form[hx-post="/logout"]`}
 }
 
 // renderBaseHTML renders Base for activePage and returns the raw HTML.
@@ -67,7 +67,7 @@ func TestBaseHidesAdminLinksOnPublicPages(t *testing.T) {
 }
 
 func TestBaseShowsAdminLinksOnAdminPages(t *testing.T) {
-	for _, page := range []string{"admin", "writer", "letters"} {
+	for _, page := range []string{"admin", "letters"} {
 		doc := renderBase(t, context.Background(), page)
 
 		for _, selector := range adminLinks() {

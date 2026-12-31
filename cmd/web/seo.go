@@ -36,7 +36,6 @@ func RobotsHandler(w http.ResponseWriter, _ *http.Request) {
 	body := "User-agent: *\n" +
 		"Allow: /\n" +
 		"Disallow: /admin\n" +
-		"Disallow: /writer\n" +
 		"Disallow: /login\n" +
 		"Disallow: /download\n" +
 		"\n" +

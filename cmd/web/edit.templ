@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/url"
+	"strings"
 	"timterests/internal/model"
 	"timterests/internal/service"
 )
@@ -67,7 +68,7 @@ func listFilter(url string) templ.Attributes {
 }
 
 // cancelURL returns the page that replaces the editor on Cancel: the document, or its list for a new one.
-func cancelURL(data WriterFormData) string {
+func cancelURL(data EditFormData) string {
 	if data.Doc.S3Key == "" {
 		return "/" + data.DocType
 	}
@@ -95,7 +96,7 @@ templ SaveHiddenButton(label string) {
 
 // EditForm renders a document in place with its text and details as fields. In a new document or a draft
 // the first submit button saves the draft, so pressing Enter never publishes.
-templ EditForm(data WriterFormData) {
+templ EditForm(data EditFormData) {
 	<form
 		class="detail edit-form"
 		hx-history="false"
@@ -141,4 +142,92 @@ templ EditForm(data WriterFormData) {
 			</div>
 		</aside>
 	</form>
+}
+
+templ NoteFormContent(note *model.Note, projects []model.Project) {
+	<div class="form-field">
+		<label class="form-label" for="date">Created:</label>
+		<input class="form-input" type="date" id="date" name="date" value={createdDate(note.Document, note.Date)} required>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="updated">Last Updated:</label>
+		<input class="form-input" type="date" id="updated" name="updated" value={lastUpdated(note)}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="project">Project:</label>
+		<select class="form-select" id="project" name="project">
+			<option value="">None</option>
+			if note.Project != "" && !hasProject(projects, note.Project) {
+				<option value={note.Project} selected>{note.Project}</option>
+			}
+			for _, project := range projects {
+				<option value={project.Slug()} selected?={project.Slug() == note.Project}>{project.Title}</option>
+			}
+		</select>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="tags">Tags:</label>
+		<input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value={strings.Join(note.Tags, ",")} required>
+	</div>
+}
+
+templ BookFormContent(book *model.ReadingList) {
+	<div class="form-field">
+		<label class="form-label" for="author">Author:</label>
+		<input class="form-input" type="text" id="author" name="author" value={book.Author} required>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="published">Publication Date:</label>
+		<input class="form-input" type="text" id="published" name="published" value={book.Published} required>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="isbn">ISBN:</label>
+		<input class="form-input" type="text" id="isbn" name="isbn" value={book.ISBN}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="website">Website:</label>
+		<input class="form-input" type="url" id="website" name="website" placeholder="https://example.com" value={book.Website}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="tags">Tags:</label>
+		<input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value={strings.Join(book.Tags, ",")} required>
+	</div>
+}
+
+templ LetterFormContent(letter *model.Letter) {
+	<div class="form-field">
+		<label class="form-label" for="date">Date:</label>
+		<input class="form-input" type="date" id="date" name="date" value={createdDate(letter.Document, letter.Date)} required>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="occasion">Occasion:</label>
+		<input class="form-input" type="text" id="occasion" name="occasion" placeholder={ Site().Name } value={letter.Occasion}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="tags">Tags:</label>
+		<input class="form-input" type="text" id="tags" name="tags" placeholder="comma-separated" value={strings.Join(letter.Tags, ",")} required>
+	</div>
+}
+
+templ ProjectFormContent(project *model.Project) {
+	<div class="form-field">
+		<label class="form-label" for="imagePath">Image Path:</label>
+		<input class="form-input" type="text" id="imagePath" name="imagePath" placeholder="Path to image" value={project.Image}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="repository">Repository:</label>
+		<input class="form-input" type="text" id="repository" name="repository" placeholder="GitHub repository URL" value={project.Repository}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="startDate">Start Date:</label>
+		<input class="form-input" type="month" id="startDate" name="startDate" placeholder="e.g. 2023-01" pattern="[0-9]{4}-[0-9]{2}" value={project.StartDate}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="endDate">End Date:</label>
+		<input class="form-input" type="month" id="endDate" name="endDate" placeholder="Leave blank for ongoing" pattern="[0-9]{4}-[0-9]{2}" value={project.EndDate}>
+	</div>
+	<div class="form-field">
+		<label class="form-label" for="tags">Tags:</label>
+		<input class="form-input" type="text" id="tags" name="tags" placeholder="Comma Separated" value={strings.Join(project.Tags, ",")} required>
+	</div>
 }

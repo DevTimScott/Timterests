@@ -27,7 +27,6 @@ var pageTitlePrefixes = map[string]string{
 	"projects":     "Projects",
 	"reading-list": "Reading List",
 	"admin":        "Admin",
-	"writer":       "Writer",
 	"letters":      "Letters",
 	"login":        "Login",
 }
@@ -64,7 +63,7 @@ func pageTitle(activePage string) string {
 
 // isAdminPage reports whether activePage is only served to an admin: an admin page or a hidden section.
 func isAdminPage(ctx context.Context, activePage string) bool {
-	return activePage == "admin" || activePage == "writer" || !sections.FromContext(ctx).IsPublic(activePage)
+	return activePage == "admin" || !sections.FromContext(ctx).IsPublic(activePage)
 }
 
 // showSection reports whether the nav links section: always when public, otherwise only on admin pages.
@@ -228,7 +227,6 @@ templ Base(activePage string, metas ...MetaProps) {
 								}
 								if isAdminPage(ctx, activePage) {
 									<a href="/admin" class={ "nav-link", templ.KV("active", activePage == "admin") } { currentPage(activePage, "admin")... }>Admin</a>
-									<a href="/writer" class={ "nav-link", templ.KV("active", activePage == "writer") } { currentPage(activePage, "writer")... }>Writer</a>
 									<form hx-post="/logout" class="logout-form"><button type="submit" class="nav-link">Sign out</button></form>
 								}
 							</div>
@@ -266,7 +264,6 @@ templ Base(activePage string, metas ...MetaProps) {
 						<a href="/admin" class="nav-footer-link">Admin</a>
 						if isAdminPage(ctx, activePage) {
 							<a href="/admin/documents" class="nav-footer-link">Documents</a>
-							<a href="/writer" class="nav-footer-link">Writer</a>
 							<form hx-post="/logout" class="logout-form"><button type="submit" class="nav-footer-link">Sign out</button></form>
 						}
 					</nav>

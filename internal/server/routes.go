@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"path"
-	"strconv"
 	"strings"
 
 	"timterests/cmd/web"
@@ -138,44 +137,9 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /admin/upload", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.UploadDocumentHandler(w, r, *s.Storage, s.auth)
 	}))
-	mux.Handle("GET /writer", s.requireAuth(s.writerPage))
-	mux.Handle("GET /writer/form", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		web.WriterFormHandler(w, r, *s.Storage, r.URL.Query().Get("document-type"), s.auth)
-	}))
-	mux.Handle("POST /write", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		web.WriteDocumentHandler(w, r, *s.Storage, s.auth)
-	}))
 	mux.Handle("GET /download", s.requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		web.DownloadDocumentHandler(w, r, *s.Storage, r.URL.Query().Get("key"), s.auth)
 	}))
-}
-
-// writerPage reads the writer's document type, list position and key, then renders it.
-func (s *Server) writerPage(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		web.HandleError(w, r, apperrors.ParseFormFailed(err), "writer", "parseForm")
-
-		return
-	}
-
-	docType := r.FormValue("document-type")
-	if docType == "" {
-		docType = "notes"
-	}
-
-	var typeID int
-
-	if typeIDString := r.FormValue("type-id"); typeIDString != "" {
-		typeID, err = strconv.Atoi(typeIDString)
-		if err != nil {
-			web.HandleError(w, r, apperrors.BadRequest(err), "writer", "parseTypeID")
-
-			return
-		}
-	}
-
-	web.WriterPageHandler(w, r, *s.Storage, docType, r.FormValue("document-key"), typeID, s.auth)
 }
 
 // registerAuthRoutes serves the sign-in and sign-out flow.
