@@ -4,66 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"path"
 	"strings"
-	"time"
 
 	apperrors "timterests/internal/errors"
 	"timterests/internal/model"
 	"timterests/internal/service"
 	"timterests/internal/storage"
-
-	"github.com/a-h/templ"
 )
-
-type DocumentFormData struct {
-	Doc     model.Document
-	Body    string
-	DocType string
-	Fields  templ.Component
-}
-
-func emptyFormData(ctx context.Context, s storage.Storage, docType string) DocumentFormData {
-	switch docType {
-	case "projects":
-		doc := model.Project{}
-
-		return DocumentFormData{Doc: doc.Document, DocType: "projects", Fields: ProjectFormContent(&doc)}
-	case "reading-list":
-		doc := model.ReadingList{}
-
-		return DocumentFormData{Doc: doc.Document, DocType: "reading-list", Fields: BookFormContent(&doc)}
-	case "letters":
-		doc := model.Letter{Date: time.Now().Format(time.DateOnly)}
-
-		return DocumentFormData{Doc: doc.Document, DocType: "letters", Fields: LetterFormContent(&doc)}
-	default:
-		doc := model.Note{Date: time.Now().Format(time.DateOnly)}
-
-		return DocumentFormData{Doc: doc.Document, DocType: "notes", Fields: NoteFormContent(&doc, allProjects(ctx, s))}
-	}
-}
-
-// allProjects returns every project a note can pick, or none if they can't be read.
-func allProjects(ctx context.Context, s storage.Storage) []model.Project {
-	projects, err := service.ListProjects(ctx, s, "all")
-	if err != nil {
-		log.Printf("allProjects: failed to list projects: %v", err)
-	}
-
-	return projects
-}
-
-// lastUpdated returns today's date for a note being edited, or nothing for a new one.
-func lastUpdated(note *model.Note) string {
-	if note.S3Key == "" {
-		return ""
-	}
-
-	return time.Now().Format(time.DateOnly)
-}
 
 // saveDocument writes the posted form to the document it names, or to a new one, and returns its key.
 func saveDocument(r *http.Request, s storage.Storage) (string, *apperrors.AppError) {
@@ -150,69 +99,6 @@ func keepOtherFields(ctx context.Context, s storage.Storage, key string, formDat
 	}
 
 	return nil
-}
-
-func loadRawDoc[T any, PT interface {
-	*T
-	model.MetaSetter
-}](ctx context.Context, key string, s storage.Storage) (model.Content[T], error) {
-	var doc T
-	PT(&doc).SetMeta("0", key)
-
-	err := s.GetPreparedFile(ctx, key, PT(&doc))
-	if err != nil {
-		return model.Content[T]{}, fmt.Errorf("failed to get raw file: %w", err)
-	}
-
-	body, err := s.GetDocumentBodyRaw(ctx, key)
-	if err != nil && !errors.Is(err, storage.ErrNotFound) {
-		return model.Content[T]{}, fmt.Errorf("failed to get raw body: %w", err)
-	}
-
-	return model.Content[T]{Doc: doc, Body: body}, nil
-}
-
-// filledFormData returns the form for an existing document, with the title and subtitle taken off its Markdown.
-func filledFormData(doc model.Document, raw, docType string, fields templ.Component) DocumentFormData {
-	subtitle, body := storage.SplitDocument(raw, doc.Subtitle)
-	doc.Subtitle = subtitle
-
-	return DocumentFormData{Doc: doc, Body: body, DocType: docType, Fields: fields}
-}
-
-func getTypeContentRaw(ctx context.Context, docType, key string, s storage.Storage) (DocumentFormData, error) {
-	switch docType {
-	case "notes":
-		c, err := loadRawDoc[model.Note](ctx, key, s)
-		if err != nil {
-			return DocumentFormData{}, err
-		}
-
-		return filledFormData(c.Doc.Document, c.Body, docType, NoteFormContent(&c.Doc, allProjects(ctx, s))), nil
-	case "projects":
-		c, err := loadRawDoc[model.Project](ctx, key, s)
-		if err != nil {
-			return DocumentFormData{}, err
-		}
-
-		return filledFormData(c.Doc.Document, c.Body, docType, ProjectFormContent(&c.Doc)), nil
-	case "reading-list":
-		c, err := loadRawDoc[model.ReadingList](ctx, key, s)
-		if err != nil {
-			return DocumentFormData{}, err
-		}
-
-		return filledFormData(c.Doc.Document, c.Body, docType, BookFormContent(&c.Doc)), nil
-	case "letters":
-		c, err := loadRawDoc[model.Letter](ctx, key, s)
-		if err != nil {
-			return DocumentFormData{}, err
-		}
-
-		return filledFormData(c.Doc.Document, c.Body, docType, LetterFormContent(&c.Doc)), nil
-	default:
-		return DocumentFormData{}, fmt.Errorf("unsupported document type: %s", docType)
-	}
 }
 
 func extractFormData(r *http.Request) (map[string]any, error) {

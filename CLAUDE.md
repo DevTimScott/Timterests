@@ -64,7 +64,7 @@ Every note, project, book and letter page has an Edit button, which swaps the pa
 
 - **The button:** it is in the page for everyone but starts `hidden`, because public pages are cached and must be the same for all. Signing in sets a `signed_in` cookie next to the session cookie; `assets/js/edit.js` reads it and shows the button. The cookie grants nothing: every `/admin/*` route checks the signed session.
 - **Routes:** `GET /admin/documents/edit?key=` returns the form, `POST /admin/documents/edit` saves it, and `GET /admin/documents/view?key=` returns the document's page for Cancel. None are stored, so the admin sees a save at once; the public page can lag by the edge's cache time.
-- **Saving:** an edit goes back to the same file, whatever the title or date becomes. Text is saved exactly as typed, since raw HTML is dropped when the Markdown is rendered. Fields the form doesn't show are kept.
+- **Saving** (`cmd/web/save.go`): an edit goes back to the same file, whatever the title or date becomes. Text is saved exactly as typed, since raw HTML is dropped when the Markdown is rendered. Fields the form doesn't show are kept.
 
 ### New Documents and Drafts
 

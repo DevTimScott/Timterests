@@ -269,6 +269,22 @@ func TestLastUpdatedIsTodayOnlyWhenEditing(t *testing.T) {
 	}
 }
 
+func TestCreatedDateIsTodayOnlyWhenNew(t *testing.T) {
+	s := editableStorage(t)
+	today := time.Now().Format(time.DateOnly)
+
+	for docType, key := range map[string]string{"notes": "notes/test-note.yaml", "letters": "letters/test-letter.yaml"} {
+		if got := openNew(t, s, docType).Find("#date").AttrOr("value", "missing"); got != today {
+			t.Errorf("%s: date on a new document = %q, want %q", docType, got, today)
+		}
+
+		_, form := openEditor(t, s, key)
+		if got, want := form.Get("date"), savedFields(t, s, key)["date"]; got != want {
+			t.Errorf("%s: date when editing = %q, want the saved %q", docType, got, want)
+		}
+	}
+}
+
 func TestNewDocumentShowsItsTypesFields(t *testing.T) {
 	s := testSetup(t, t.Context())
 
