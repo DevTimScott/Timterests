@@ -14,7 +14,8 @@ function gtag() {
     window.dataLayer.push(arguments);
 }
 
-// startAnalytics loads Google Analytics, once per full page load.
+// startAnalytics loads Google Analytics, once per full page load. Its cookies stay on this exact host, so that
+// stopAnalytics can remove them.
 function startAnalytics(id) {
     window['ga-disable-' + id] = false;
     if (document.querySelector('#google-analytics')) return;
@@ -28,6 +29,7 @@ function startAnalytics(id) {
     gtag('js', new Date());
     gtag('config', id, {
         send_page_view: false,
+        cookie_domain: 'none',
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
     });
@@ -38,7 +40,6 @@ function stopAnalytics(id) {
     window['ga-disable-' + id] = true;
     document.cookie.split('; ').map(cookie => cookie.split('=')[0]).filter(name => name.startsWith('_ga')).forEach(name => {
         document.cookie = name + '=; path=/; max-age=0';
-        document.cookie = name + '=; path=/; max-age=0; domain=' + location.hostname;
     });
 }
 
