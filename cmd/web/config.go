@@ -13,6 +13,7 @@ type SiteConfig struct {
 	RepoURL        string // REPO_URL
 	PortfolioURL   string // PORTFOLIO_URL
 	FontAwesomeKit string // FONTAWESOME_KIT_ID
+	AnalyticsID    string // GA_MEASUREMENT_ID; empty turns analytics off
 }
 
 // Site returns the current site configuration from environment variables.
@@ -27,6 +28,7 @@ func Site() SiteConfig {
 		RepoURL:        envOr("REPO_URL", "https://github.com/DevTimScott/timterests"),
 		PortfolioURL:   envOr("PORTFOLIO_URL", "https://timscott.dev"),
 		FontAwesomeKit: envOr("FONTAWESOME_KIT_ID", "3453ab8a44"),
+		AnalyticsID:    os.Getenv("GA_MEASUREMENT_ID"),
 	}
 }
 

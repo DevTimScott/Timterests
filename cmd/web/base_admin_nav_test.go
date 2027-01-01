@@ -137,3 +137,30 @@ func TestAuthContextRoundTrip(t *testing.T) {
 		t.Error("expected the stored auth state to survive on the request context")
 	}
 }
+
+// The banner must start hidden: public pages are cached, so a script decides who sees it.
+func TestBaseAsksBeforeUsingAnalytics(t *testing.T) {
+	const controls = `.consent-banner, .consent-open, script[src="/assets/js/analytics.js"]`
+
+	t.Setenv("GA_MEASUREMENT_ID", "")
+
+	if got := renderBase(t, context.Background(), "home").Find(controls).Length(); got != 0 {
+		t.Errorf("expected no analytics without an ID, found %d parts", got)
+	}
+
+	t.Setenv("GA_MEASUREMENT_ID", "G-TEST")
+
+	doc := renderBase(t, context.Background(), "home")
+	if got := doc.Find(controls).Length(); got != 3 {
+		t.Errorf("expected the banner, its footer button and its script, found %d parts", got)
+	}
+
+	banner := doc.Find(`.consent-banner[hidden][data-analytics-id="G-TEST"]`)
+	if banner.Find(`[data-consent="yes"]`).Length() != 1 || banner.Find(`[data-consent="no"]`).Length() != 1 {
+		t.Error("expected a hidden banner with the ID and both answers")
+	}
+
+	if doc.Find(`script[src*="googletagmanager"]`).Length() != 0 {
+		t.Error("expected the page not to load Google Analytics before the visitor answers")
+	}
+}
