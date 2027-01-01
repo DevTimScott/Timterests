@@ -84,7 +84,7 @@ The header has a switch, revealed the same way as Edit, that shows an admin the 
 
 Google Analytics runs only when `GA_MEASUREMENT_ID` is set, and only for a visitor who said yes to the cookie banner; until then nothing is loaded from Google. The banner is in every page but starts `hidden`, for the same caching reason as Edit, and `assets/js/analytics.js` reveals it. The answer is kept in the `analytics_consent` cookie, and the footer's Cookies button asks again. A signed-in admin is never asked or counted.
 
-The script sends each page view itself once htmx has updated the title, so "Page changes based on browser history events" must be off in the property's enhanced measurement settings, or boosted links count twice.
+Google counts the first page when its script loads; `analytics.js` counts the ones htmx opens after that, once the title is updated, so "Page changes based on browser history events" must be off in the property's enhanced measurement settings, or boosted links count twice.
 
 ### Section Visibility
 
