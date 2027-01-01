@@ -14,11 +14,11 @@ function gtag() {
     window.dataLayer.push(arguments);
 }
 
-// startAnalytics loads Google Analytics, once per full page load. Its cookies stay on this exact host, so that
-// stopAnalytics can remove them.
+// startAnalytics loads Google Analytics, once per full page load, and reports whether it did. Loading it also
+// counts the page being shown. Google ignores options given to config, so they are set first.
 function startAnalytics(id) {
     window['ga-disable-' + id] = false;
-    if (document.querySelector('#google-analytics')) return;
+    if (document.querySelector('#google-analytics')) return false;
 
     const script = document.createElement('script');
     script.id = 'google-analytics';
@@ -26,34 +26,35 @@ function startAnalytics(id) {
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
     document.head.append(script);
 
+    gtag('set', { allow_google_signals: false, allow_ad_personalization_signals: false });
     gtag('js', new Date());
-    gtag('config', id, {
-        send_page_view: false,
-        cookie_domain: 'none',
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-    });
+    gtag('config', id);
+
+    return true;
 }
 
-// stopAnalytics turns Google Analytics off and removes its cookies.
+// stopAnalytics turns Google Analytics off and removes its cookies, which it sets for the whole domain.
 function stopAnalytics(id) {
+    const domain = location.hostname.split('.').slice(-2).join('.');
     window['ga-disable-' + id] = true;
     document.cookie.split('; ').map(cookie => cookie.split('=')[0]).filter(name => name.startsWith('_ga')).forEach(name => {
-        document.cookie = name + '=; path=/; max-age=0';
+        document.cookie = name + '=; path=/; max-age=0; domain=' + domain;
     });
 }
 
-// countPage records the page being shown, once per address. It runs after htmx has updated the title.
+// countPage records the page being shown, once per address. Google counts the first page itself, and this sends
+// the ones htmx opens after it, once their title is in place.
 function countPage() {
     const page = location.origin + location.pathname + location.search;
     if (!hasConsent() || page === window.countedPage) return;
 
-    startAnalytics(consentBanner().dataset.analyticsId);
-    gtag('event', 'page_view', {
-        page_title: document.title,
-        page_location: page,
-        page_referrer: window.countedPage || document.referrer,
-    });
+    if (!startAnalytics(consentBanner().dataset.analyticsId)) {
+        gtag('event', 'page_view', {
+            page_title: document.title,
+            page_location: page,
+            page_referrer: window.countedPage || document.referrer,
+        });
+    }
     window.countedPage = page;
 }
 
