@@ -2,6 +2,7 @@ package web
 
 import (
 	"strconv"
+	"strings"
 	"timterests/cmd/web/components"
 	"timterests/internal/service"
 )
@@ -53,6 +54,17 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 					<option value={ service.DraftsOnly } selected?={ params.Show == service.DraftsOnly }>Drafts</option>
 				</select>
 			</div>
+			<div class="filter-field admin-filter-wide">
+				<label class="filter-label" for="documents-tag">Tag</label>
+				<select id="documents-tag" name="tag" class="filter-select" aria-label="Filter by tag">
+					<option value="">All tags</option>
+					for _, option := range params.Tags {
+						<option value={ option.Value } selected?={ option.Value == params.Tag }>
+							{ option.Label } ({ strconv.Itoa(option.Count) })
+						</option>
+					}
+				</select>
+			</div>
 			<div class="filter-field">
 				<label class="filter-label" for="modified-from">Modified from</label>
 				<input type="date" id="modified-from" name="from" value={ params.From } class="form-input"/>
@@ -62,7 +74,7 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 				<input type="date" id="modified-to" name="to" value={ params.To } class="form-input"/>
 			</div>
 			<button type="submit" class="button button-quiet">Apply</button>
-			if params.Query != "" || params.DocType != "" || params.Show != service.AllDocuments || params.From != "" || params.To != "" {
+			if params.Query != "" || params.DocType != "" || params.Show != service.AllDocuments || params.Tag != "" || params.From != "" || params.To != "" {
 				<a href="/admin/documents" class="button button-quiet">Clear</a>
 			}
 		</form>
@@ -82,6 +94,9 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 							<td class="admin-table-name">
 								{ doc.Filename }
 								@components.DraftBadge(doc.Draft)
+								if len(doc.Tags) > 0 {
+									<div class="admin-table-tags">{ strings.Join(doc.Tags, ", ") }</div>
+								}
 							</td>
 							<td>{ pageTitlePrefixes[doc.DocType] }</td>
 							<td>{ doc.LastModified.Format("Jan 2, 2006") }</td>

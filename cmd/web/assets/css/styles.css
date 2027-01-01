@@ -1391,6 +1391,12 @@ h1 + h2 > .heading-link {
   overflow-wrap: anywhere;
 }
 
+.admin-table-tags {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 .admin-table tbody tr:hover {
   background-color: var(--row-hover);
 }
