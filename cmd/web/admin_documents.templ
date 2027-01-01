@@ -115,7 +115,7 @@ templ AdminDocumentsTable(params AdminDocumentsParams) {
 								</form>
 								<form
 									class="action-form"
-									hx-post="/admin/documents/delete"
+									hx-post={ buildDocumentsDeleteURL(params) }
 									hx-target="#documents-table-wrapper"
 									hx-swap="outerHTML"
 									hx-confirm={ "Delete " + doc.Filename + "? This removes the document and cannot be undone." }
