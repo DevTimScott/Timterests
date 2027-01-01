@@ -80,6 +80,12 @@ Each list page has a New button, hidden and revealed the same way as Edit, that 
 
 The header has a switch, revealed the same way as Edit, that shows an admin the site as a visitor gets it. It sets the `view_as_visitor` cookie, which makes `auth.IsAuthenticated` answer no, so pages, drafts, hidden sections and admin routes all behave as if signed out. Always decide who is signed in through `IsAuthenticated` or `auth.IsAdmin`, or a page will differ between the two. Signing in or out turns it off.
 
+### Analytics
+
+Google Analytics runs only when `GA_MEASUREMENT_ID` is set, and only for a visitor who said yes to the cookie banner; until then nothing is loaded from Google. The banner is in every page but starts `hidden`, for the same caching reason as Edit, and `assets/js/analytics.js` reveals it. The answer is kept in the `analytics_consent` cookie, and the footer's Cookies button asks again. A signed-in admin is never asked or counted.
+
+The script sends each page view itself once htmx has updated the title, so "Page changes based on browser history events" must be off in the property's enhanced measurement settings, or boosted links count twice.
+
 ### Section Visibility
 
 Each section (notes, projects, reading-list, letters) is `public` or `admin`, set in `settings/sections.yaml` in the bucket (`internal/sections`); `storage/testdata/settings/sections.yaml` is a sample. Only a section set to `public` is public: one left out of the file, or a missing or unreadable file, means admin-only. Home is not a section and is always public. Every server caches the file for 30 minutes. Toggle sections from the Sections form on `/admin` (`POST /admin/sections`). Saving updates that server at once; other servers pick it up within 30 minutes.
@@ -104,7 +110,7 @@ Set `LOCAL_STORAGE_DIR` to work from files instead: `NewStorage` then starts an 
 | `AWS_BUCKET_NAME`                | S3 content bucket (required unless `LOCAL_STORAGE_DIR` is set)                   |
 | `AWS_REGION`                     | Bucket's AWS region (required unless `LOCAL_STORAGE_DIR` is set)                 |
 | `LOCAL_STORAGE_DIR`              | Serve and save content as files under this directory instead of S3; local only   |
-| `GOATCOUNTER_URL`                | GoatCounter subdomain (e.g. `mysite.goatcounter.com`); omit to disable analytics |
+| `GA_MEASUREMENT_ID`              | Google Analytics ID (`G-...`); omit to turn off analytics and the cookie banner  |
 | `SITE_URL`                       | Base URL for SEO (canonical, sitemap, OG tags) and the OAuth callback            |
 | `COGNITO_DOMAIN`                 | Cognito hosted domain; used for the logout endpoint                              |
 | `COGNITO_USER_POOL_ID`           | Cognito user pool ID; the OIDC issuer is derived from it                         |

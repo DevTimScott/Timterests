@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"encoding/json"
-	"os"
 	"slices"
 	"strconv"
 	"time"
@@ -176,6 +175,18 @@ templ VisitorSwitch() {
 	</button>
 }
 
+// ConsentBanner asks to use analytics cookies. It is in every page and starts hidden; a script reveals it
+// to a visitor who hasn't answered.
+templ ConsentBanner(analyticsID string) {
+	<section class="consent-banner" aria-label="Cookies" data-analytics-id={ analyticsID } hidden>
+		<p>Can I count your visit? I use Google Analytics cookies to see which pages get read. Nothing is counted unless you say yes.</p>
+		<div class="consent-actions">
+			<button type="button" class="button button-sm button-quiet" data-consent="yes">Yes, count me</button>
+			<button type="button" class="button button-sm button-quiet" data-consent="no">No thanks</button>
+		</div>
+	</section>
+}
+
 templ Base(activePage string, metas ...MetaProps) {
 	<!DOCTYPE html>
 	<html lang="en">
@@ -188,6 +199,9 @@ templ Base(activePage string, metas ...MetaProps) {
 			<script src="/assets/js/htmx.min.js"></script>
 			<script src="/assets/js/buttons.js"></script>
 			<script src="/assets/js/edit.js"></script>
+			if Site().AnalyticsID != "" {
+				<script src="/assets/js/analytics.js"></script>
+			}
 			if kit := Site().FontAwesomeKit; kit != "" {
 				<script src={ "https://kit.fontawesome.com/" + kit + ".js" } crossorigin="anonymous"></script>
 			}
@@ -199,6 +213,9 @@ templ Base(activePage string, metas ...MetaProps) {
 		</head>
 		<body>
 			<a href="#main-content" class="skip-link">Skip to content</a>
+			if id := Site().AnalyticsID; id != "" {
+				@ConsentBanner(id)
+			}
 			<header class="site-header" hx-boost="true">
 				<div class={ "site-header-inner", templ.KV("has-nav", showNav(ctx, activePage)) }>
 					<a href="/" class="site-brand">
@@ -241,6 +258,9 @@ templ Base(activePage string, metas ...MetaProps) {
 			<footer class="site-footer" hx-boost="true">
 				<p class="copywrite-text">
 					<a href={ templ.SafeURL(Site().RepoURL) } class="nav-footer-link">&copy; { strconv.Itoa(time.Now().Year()) } { Site().AuthorName }</a>
+					if Site().AnalyticsID != "" {
+						<button type="button" class="nav-footer-link consent-open">Cookies</button>
+					}
 				</p>
 				if showNav(ctx, activePage) {
 					<nav class="footer-nav" aria-label="Footer navigation">
@@ -269,11 +289,6 @@ templ Base(activePage string, metas ...MetaProps) {
 					</nav>
 				}
 			</footer>
-			if url := os.Getenv("GOATCOUNTER_URL"); url != "" {
-				<script data-goatcounter={ "https://" + url + "/count" }
-					async
-					src="//gc.zgo.at/count.js"></script>
-			}
 		</body>
 	</html>
 }
