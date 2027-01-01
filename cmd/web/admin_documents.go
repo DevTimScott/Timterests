@@ -341,6 +341,11 @@ func buildDocumentsTableURL(p AdminDocumentsParams, sortBy, sortDir string, page
 	return "/admin/documents/table?" + documentsQuery(p, sortBy, sortDir, page)
 }
 
+// buildDocumentsDeleteURL is the delete route with the active filters, so the refreshed table keeps them.
+func buildDocumentsDeleteURL(p AdminDocumentsParams) string {
+	return "/admin/documents/delete?" + documentsQuery(p, p.SortBy, p.SortDir, p.Page)
+}
+
 // documentsQuery encodes the active filters with the given sort and page.
 func documentsQuery(p AdminDocumentsParams, sortBy, sortDir string, page int) string {
 	v := url.Values{}

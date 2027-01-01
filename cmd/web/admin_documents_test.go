@@ -616,3 +616,59 @@ func TestAdminDocumentsShowsTags(t *testing.T) {
 		t.Errorf("tags = %q, want %q", got, "go, htmx")
 	}
 }
+
+func TestDeletingKeepsTheFilters(t *testing.T) {
+	a, addAuthCookie := testAuthentication(t)
+	s := storagetest.New(t, t.TempDir())
+
+	for key, tag := range map[string]string{
+		"notes/a-first.yaml": "go", "notes/a-second.yaml": "go", "notes/a-third.yaml": "htmx",
+		"notes/b-fourth.yaml": "go", "projects/a-fifth.yaml": "go",
+	} {
+		err := s.WriteFile(t.Context(), key, []byte("title: T\ndraft: true\ntags: ["+tag+"]\n"))
+		if err != nil {
+			t.Fatalf("failed to write %s: %v", key, err)
+		}
+	}
+
+	filters := "?q=a-&type=notes&show=drafts&tag=go&from=2020-01-01&to=2099-01-01&sort=modified&dir=desc"
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/admin/documents"+filters, nil)
+	rec := httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.AdminDocumentsPageHandler(rec, req, *s, a)
+
+	before := parsePage(t, rec)
+	form := before.Find(`form[hx-post]:has([value="notes/a-first.yaml"])`)
+
+	req = deleteRequest(t, "notes/a-first.yaml")
+	req.URL = parseURL(t, form.AttrOr("hx-post", ""))
+	rec = httptest.NewRecorder()
+
+	addAuthCookie(req)
+	web.DeleteDocumentHandler(rec, req, *s, a)
+
+	after := parsePage(t, rec)
+	key := func(_ int, sel *goquery.Selection) string { return sel.AttrOr("value", "") }
+
+	rows := after.Find(`form[action="/download"] [name=key]`).Map(key)
+	if want := []string{"notes/a-second.yaml"}; !slices.Equal(rows, want) {
+		t.Errorf("after deleting, the table lists %v, want %v", rows, want)
+	}
+
+	fields := ".admin-search-form input, .admin-search-form option[selected]"
+	if got, want := after.Find(fields).Map(key), before.Find(fields).Map(key); !slices.Equal(got, want) {
+		t.Errorf("after deleting, the filters are %v, want %v", got, want)
+	}
+}
+
+func parseURL(t *testing.T, raw string) *url.URL {
+	t.Helper()
+
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		t.Fatalf("failed to parse %q: %v", raw, err)
+	}
+
+	return parsed
+}
